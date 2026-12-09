@@ -2,6 +2,19 @@
 
 RachaTrip é um aplicativo para dividir despesas de viagens. Esta edição funciona no navegador, usa reais (BRL) e salva os dados localmente. A demo de Florianópolis inclui quatro participantes, seis despesas e exemplos de rateio parcial.
 
+## Versão Next.js (em migração)
+
+A pasta `web/` tem a nova versão em Next.js + TypeScript, com o redesenho no estilo da Apple. Ela usa os mesmos cálculos, a mesma chave de armazenamento e o mesmo formato de CSV. Veja [web/README.md](web/README.md).
+
+```powershell
+cd web
+npm install
+npm run dev   # http://localhost:3000
+npm test
+```
+
+As instruções abaixo valem para a versão original em `dist/`, mantida durante a migração para comparação.
+
 ## Executar localmente
 
 Abra um terminal na raiz do repositório e rode um servidor HTTP estático com Python 3.
