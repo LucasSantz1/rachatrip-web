@@ -1,7 +1,7 @@
 "use client";
 
 import { MapPin, ReceiptText, Search, X } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { categories, categoryKeys } from "@/lib/demo";
 import { brl, plural, searchable } from "@/lib/format";
@@ -14,8 +14,17 @@ import { useRachaTrip } from "../provider";
 import { EmptyState, Group, PageTitle } from "../ui";
 
 export function ExpensesView() {
-  const { trip, report, openEditor } = useRachaTrip();
+  const { trip, report, openEditor, isAdmin } = useRachaTrip();
   const [query, setQuery] = useState("");
+
+  // Atalho do ícone do app instalado: /despesas/?nova=1 abre o formulário.
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (url.searchParams.get("nova") !== "1") return;
+    url.searchParams.delete("nova");
+    window.history.replaceState(null, "", url.pathname + url.search);
+    openEditor({ kind: "expense" });
+  }, [openEditor]);
   const [category, setCategory] = useState<CategoryKey | "">("");
   const people = new Map(trip.participants.map((person) => [person.id, person]));
   const term = searchable(query.trim());
@@ -94,7 +103,7 @@ export function ExpensesView() {
                 action={
                   trip.participants.length ? (
                     <Button onClick={() => openEditor({ kind: "expense" })}>Nova despesa</Button>
-                  ) : (
+                  ) : !isAdmin ? undefined : (
                     <Button variant="soft" onClick={() => openEditor({ kind: "person" })}>
                       Adicionar participante
                     </Button>
@@ -111,6 +120,7 @@ export function ExpensesView() {
               expenses={filtered}
               people={trip.participants}
               onSelect={(expense) => openEditor({ kind: "expense", expenseId: expense.id })}
+              receipts={new Set((trip.attachments ?? []).flatMap((attachment) => (attachment.expenseId ? [attachment.expenseId] : [])))}
             />
           ) : (
             <div className="surface rounded-2xl">

@@ -49,10 +49,31 @@ function subscribe(listener: () => void) {
   };
 }
 
-/** Grava o novo estado. Devolve false se o navegador bloqueou o armazenamento. */
-export function commit(next: AppState): boolean {
-  const savedLocally = writeStoredState(next);
-  snapshot = { state: next, savedLocally };
+type Interceptor = (previous: AppState, next: AppState) => AppState;
+let interceptor: Interceptor | null = null;
+
+/**
+ * A sincronização registra aqui uma função que vê cada alteração feita no
+ * app (para colocá-la na fila de envio) e pode completar o estado, por
+ * exemplo com o autor dos registros novos.
+ */
+export function setCommitInterceptor(fn: Interceptor | null) {
+  interceptor = fn;
+}
+
+export function getState(): AppState {
+  return load().state;
+}
+
+/**
+ * Grava o novo estado. Devolve false se o navegador bloqueou o armazenamento.
+ * `fromServer` marca dados que vieram da nuvem: eles não voltam para a fila.
+ */
+export function commit(next: AppState, options: { fromServer?: boolean } = {}): boolean {
+  const previous = load().state;
+  const finalState = !options.fromServer && interceptor ? interceptor(previous, next) : next;
+  const savedLocally = writeStoredState(finalState);
+  snapshot = { state: finalState, savedLocally };
   emit();
   return savedLocally;
 }

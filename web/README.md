@@ -1,6 +1,6 @@
 # RachaTrip Web — versão Next.js
 
-Versão do RachaTrip em Next.js 16, React 19 e TypeScript, com Tailwind CSS 4 e componentes shadcn/ui. Nesta etapa os dados continuam no navegador, com a mesma chave `rachatrip.web.v1` da versão em `../dist`. O build gera um site estático na pasta `out/`.
+Versão do RachaTrip em Next.js 16, React 19 e TypeScript, com Tailwind CSS 4 e componentes shadcn/ui. O app é local-first: tudo fica salvo no aparelho (chave `rachatrip.web.v1`, a mesma da versão em `../dist`) e funciona sem internet como PWA. Viagens compartilhadas sincronizam com o Supabase quando há conexão. O build gera um site estático na pasta `out/`.
 
 ## Requisitos
 
@@ -15,8 +15,10 @@ npm run dev        # http://localhost:3000
 npm test           # testes de cálculo e de paridade com a versão original
 npm run typecheck  # verificação de tipos
 npm run lint       # ESLint
-npm run build      # gera o site estático em out/
+npm run build      # gera o site estático em out/ e o service worker (out/sw.js)
 npm run preview    # serve out/ localmente
+npm run deploy     # build + publica no Cloudflare (precisa de `npx wrangler login`)
+npm run icons      # refaz os ícones PNG do PWA
 ```
 
 `npm test` usa o executor de testes do próprio Node e roda os arquivos `.ts` direto, sem compilar.
@@ -28,11 +30,11 @@ npm run preview    # serve out/ localmente
 | `finance.mjs` | `src/lib/finance.ts`, com a mesma lógica e tipos |
 | `demo.mjs` | `src/lib/demo.ts` (demonstração de Florianópolis) |
 | `settlement-worker.mjs` | `src/lib/settlement-worker.ts` (Web Worker acima de 12 saldos ativos) |
-| `app.mjs` (estado e formulários) | `src/lib/trip-store.ts`, `src/lib/trip-actions.ts`, `src/components/rachatrip/editors.tsx` |
+| `app.mjs` (estado e formulários) | `src/lib/trip-store.ts`, `src/lib/trip-actions.ts`, `src/components/rachatrip/editors/` |
 | `app.mjs` (exportação) | `src/lib/csv.ts`, com o mesmo layout: `;`, vírgula decimal e UTF-8 com BOM |
 | `app.mjs` (telas) | `src/app/*` e `src/components/rachatrip/*` |
 
-As quatro seções viraram rotas: `/` (visão geral), `/despesas/`, `/pessoas/` e `/acertos/`.
+As quatro seções viraram rotas: `/` (visão geral), `/despesas/`, `/pessoas/` e `/acertos/`. Depois vieram `/fechamento/` (resumo final para imprimir ou mandar no grupo) e `/entrar/` (abre o link pessoal ou o convite de administrador).
 
 ## Como a paridade foi conferida
 
@@ -60,6 +62,42 @@ A interface segue o Human Interface Guidelines da Apple:
 - **Elementos figurativos:** capa com foto na demonstração e cartões-postais ilustrados para as demais viagens (praia, serra, cidade ou campo, conforme o nome e o destino), monogramas em gradiente e um diagrama do acerto com fitas proporcionais aos valores.
 - Respeita `prefers-reduced-motion`, `prefers-reduced-transparency` e `prefers-contrast`.
 
-## Próximos passos
+## Compartilhamento, nuvem e offline
 
-Django e MySQL entram quando as viagens precisarem ser compartilhadas entre contas e dispositivos. As funções em `src/lib/trip-actions.ts` são puras (recebem o estado e devolvem o próximo), o que facilita trocar o `localStorage` por chamadas à API.
+| Peça | Onde |
+| --- | --- |
+| Banco, regras de acesso (RLS), links assinados e histórico | `../supabase/migrations/` |
+| Leitura de cupom com IA (Edge Function) | `../supabase/functions/ler-comprovante/` |
+| Fila offline, envio e recebimento de alterações | `src/lib/sync/engine.ts`, `src/lib/cloud.ts` |
+| Conversão entre o app e as tabelas | `src/lib/sync/rows.ts` |
+| Comprovantes guardados no aparelho até subir | `src/lib/files.ts` (IndexedDB) |
+| Service worker do PWA | `scripts/build-sw.mjs` e `scripts/sw-template.js` |
+
+**Papéis.** Quem cria e compartilha a viagem é o dono (entra com e-mail, sem senha: recebe um código). Ele pode convidar outros administradores. Cada participante recebe um link só dele (`/entrar/#p.…`) e entra sem conta, como usuário anônimo do Supabase. O participante vê tudo, lança despesas do grupo, edita só o que ele lançou, cadastra a própria chave Pix e registra pagamentos feitos ou recebidos por ele. O pagamento fica pendente até quem recebeu (ou um administrador) confirmar. Gerar um link novo desativa o anterior.
+
+**Sem internet.** Cada alteração entra numa fila no aparelho (`rachatrip.outbox.v1`). Quando a conexão volta, o app envia a fila e baixa o que os outros mudaram (o mais recente vence, por `edited_at`). O selo de nuvem na barra de cima mostra o estado. Toque nele para forçar a atualização. Alterações que o servidor recusar aparecem em Conta e sincronização.
+
+**Configuração.** A URL do Supabase e a chave pública ficam em `.env.production` e `.env.development` (`NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`). São públicas por natureza: a segurança vem das regras RLS. Sem essas variáveis, o app funciona só no aparelho.
+
+No painel do Supabase:
+
+1. Authentication → Sign In / Providers: ligue **Allow anonymous sign-ins** (links sem conta).
+2. Authentication → Emails → Magic Link: inclua `{{ .Token }}` no texto, para o e-mail trazer o código de 6 dígitos.
+3. Authentication → URL Configuration: em Site URL, coloque o endereço do site publicado.
+4. Leitura de cupom (opcional): Edge Functions → Secrets → `ANTHROPIC_API_KEY`. Sem a chave, o botão avisa que a leitura não está configurada e a foto fica como comprovante.
+
+### Testes da nuvem
+
+`tests/database.test.ts` roda as migrações num Postgres em WebAssembly (PGlite) e confere as regras de acesso. `tests/sync.test.ts` testa a fila offline de ponta a ponta contra esse banco. `tests/features.test.ts` cobre rateio por valor, porcentagem e peso, pagamentos, caixinha, moedas, orçamento e o Pix copia e cola.
+
+## Publicar no Cloudflare (grátis)
+
+`wrangler.jsonc` publica a pasta `out/` como site estático num Worker. Pelo painel (Workers & Pages → Create → Import a repository):
+
+- Branch de produção: `migracao-nextjs` (ou `main`, depois do merge)
+- Root directory: `web`
+- Build command: `npm run build`
+- Deploy command: `npx wrangler deploy`
+- O nome do Worker precisa ser `rachatrip-web`, igual ao `wrangler.jsonc`.
+
+As variáveis `NEXT_PUBLIC_*` entram no build pelos arquivos `.env.*` do repositório, então não precisam ir em "Variables and secrets" do Worker. Domínio próprio: Settings → Domains & Routes → Add → Custom domain. Para `.com.br`, registre no Registro.br e aponte os servidores DNS para o Cloudflare. Depois de trocar o domínio, atualize a Site URL no Supabase.

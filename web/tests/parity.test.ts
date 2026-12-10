@@ -9,6 +9,15 @@ import { demoTrip as legacyDemo } from "../../dist/demo.mjs";
 import { demoTrip } from "../src/lib/demo.ts";
 import { minimumTransfers, parseAmount, splitEqually, summarize } from "../src/lib/finance.ts";
 
+// A versão nova acrescenta "sent" e "received" (pagamentos do acerto).
+// Sem pagamentos os dois são zero, e o resto precisa ser idêntico.
+const original = <T extends { sent: number; received: number }>(people: T[]) =>
+  people.map(({ sent, received, ...rest }) => {
+    assert.equal(sent, 0);
+    assert.equal(received, 0);
+    return rest;
+  });
+
 function generator(seed: number) {
   return (max: number) => {
     seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
@@ -21,7 +30,7 @@ test("the Florianópolis demo is identical and settles the same way", () => {
   const before = legacy.summarize(legacyDemo.participants, legacyDemo.expenses);
   const after = summarize(demoTrip.participants, demoTrip.expenses);
   assert.equal(after.total, before.total);
-  assert.deepEqual(after.people, before.people);
+  assert.deepEqual(original(after.people), before.people);
   assert.deepEqual([...after.categories], [...before.categories]);
   assert.deepEqual(minimumTransfers(after.people), legacy.minimumTransfers(before.people));
 });
@@ -54,7 +63,7 @@ test("splits, balances and transfers match the original on 1,500 random trips", 
     const before = legacy.summarize(people, expenses);
     const after = summarize(people, expenses);
     assert.equal(after.total, before.total);
-    assert.deepEqual(after.people, before.people);
+    assert.deepEqual(original(after.people), before.people);
     assert.deepEqual([...after.categories], [...before.categories]);
     const active = after.people.filter((person) => person.balance);
     assert.deepEqual(minimumTransfers(active), legacy.minimumTransfers(active));

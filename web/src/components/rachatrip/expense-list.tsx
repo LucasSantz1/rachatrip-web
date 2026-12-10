@@ -1,6 +1,7 @@
 "use client";
 
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, Paperclip } from "lucide-react";
+import { formatForeign } from "@/lib/currency";
 import { categories } from "@/lib/demo";
 import { brl, dayTitle, plural, shortNames } from "@/lib/format";
 import type { Expense, Participant } from "@/lib/types";
@@ -14,13 +15,17 @@ export function ExpenseList({
   people,
   onSelect,
   limit,
+  receipts,
 }: {
   expenses: Expense[];
   people: Participant[];
   onSelect: (expense: Expense) => void;
   limit?: number;
+  /** Despesas com comprovante anexado. */
+  receipts?: Set<string>;
 }) {
   const names = shortNames(people);
+  const headcount = people.filter((person) => person.kind !== "fund").length;
   const sorted = [...expenses].sort((left, right) => right.date.localeCompare(left.date));
   const visible = limit ? sorted.slice(0, limit) : sorted;
   const days: { date: string; items: Expense[]; total: number }[] = [];
@@ -45,7 +50,7 @@ export function ExpenseList({
           <ul className="surface overflow-hidden rounded-2xl">
             {day.items.map((expense) => {
               const payer = names.get(expense.payerId);
-              const everyone = expense.participantIds.length === people.length;
+              const everyone = expense.participantIds.length === headcount;
               return (
                 <li key={expense.id} className={cn(rowClass, "p-0 [--inset:4.25rem]")}>
                   <button
@@ -56,9 +61,15 @@ export function ExpenseList({
                   >
                     <CategoryIcon category={expense.category} />
                     <span className="grid min-w-0 flex-1 gap-0.5">
-                      <strong className="truncate text-body font-semibold">{expense.description}</strong>
+                      <strong className="flex min-w-0 items-center gap-1.5 text-body font-semibold">
+                        <span className="truncate">{expense.description}</span>
+                        {receipts?.has(expense.id) && <Paperclip className="size-3.5 shrink-0 text-label-3" aria-label="Com comprovante" />}
+                      </strong>
                       <span className="truncate text-footnote text-label-2">
-                        {payer ? `${payer} pagou` : "Pagador removido"} · {categories[expense.category].label}
+                        {payer ? `${payer} pagou` : "Pagador removido"} ·{" "}
+                        {expense.currency && expense.currency !== "BRL" && expense.originalAmount
+                          ? formatForeign(expense.originalAmount, expense.currency)
+                          : categories[expense.category].label}
                       </span>
                     </span>
                     <span className="grid shrink-0 justify-items-end gap-0.5">

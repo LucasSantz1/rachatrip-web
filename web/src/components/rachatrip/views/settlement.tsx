@@ -1,15 +1,23 @@
 "use client";
 
-import { MapPin, Sparkles, UsersRound } from "lucide-react";
-import { brl, plural } from "@/lib/format";
+import { ChevronRight, CircleCheck, Clock, FileText, MapPin, Paperclip, QrCode, ReceiptText, Sparkles, UsersRound } from "lucide-react";
+import Link from "next/link";
+import { Button } from "@/components/ui/button";
+import { brl, eventDate, plural, shortNames } from "@/lib/format";
+import { cn } from "@/lib/utils";
+import { Avatar } from "../avatar";
 import { BalanceChart, TransferFlow, TransferRows } from "../charts";
 import { useRachaTrip } from "../provider";
 import { SettlementState } from "../settlement-state";
-import { EmptyState, Group, PageTitle } from "../ui";
+import { EmptyState, Group, PageTitle, rowClass } from "../ui";
 
 export function SettlementView() {
-  const { trip, report } = useRachaTrip();
+  const { trip, report, openEditor, isAdmin, me } = useRachaTrip();
   const people = new Map(trip.participants.map((person) => [person.id, person]));
+  const names = shortNames(trip.participants);
+  const payments = [...(trip.payments ?? [])].sort((left, right) => right.date.localeCompare(left.date));
+  const attachments = new Set((trip.attachments ?? []).map((attachment) => attachment.paymentId).filter(Boolean));
+  const canRegister = (from: string, to: string) => isAdmin || me?.id === from || me?.id === to;
 
   return (
     <>
@@ -52,18 +60,102 @@ export function SettlementView() {
                         <TransferFlow transfers={transfers} people={people} />
                       </div>
                       <div className="border-t border-separator/70">
-                        <TransferRows transfers={transfers} people={people} />
+                        <TransferRows
+                          transfers={transfers}
+                          people={people}
+                          actions={(transfer) => (
+                            <>
+                              {people.get(transfer.to)?.kind !== "fund" && (
+                                <Button size="sm" variant="secondary" onClick={() => openEditor({ kind: "pix", fromId: transfer.from, toId: transfer.to, cents: transfer.cents })}>
+                                  <QrCode />
+                                  Pix
+                                </Button>
+                              )}
+                              {canRegister(transfer.from, transfer.to) && (
+                                <Button
+                                  size="sm"
+                                  variant="soft"
+                                  onClick={() => openEditor({ kind: "payment", fromId: transfer.from, toId: transfer.to, cents: transfer.cents })}
+                                >
+                                  <ReceiptText />
+                                  Já foi pago
+                                </Button>
+                              )}
+                            </>
+                          )}
+                        />
                       </div>
                     </>
                   );
                 }}
               </SettlementState>
             </div>
-            <p className="mt-2 px-4 text-footnote text-label-2">As transferências são sugestões para o grupo acertar as contas.</p>
+            <p className="mt-2 px-4 text-footnote text-label-2">
+              As transferências são sugestões. Ao registrar um pagamento, o acerto é recalculado.
+            </p>
           </section>
+
+          <Group
+            title="Pagamentos registrados"
+            id="payments-title"
+            footer={payments.some((payment) => payment.status === "pending") ? "Pagamentos pendentes só entram no saldo depois que quem recebeu confirmar." : undefined}
+          >
+            {payments.length ? (
+              <ul>
+                {payments.map((payment) => {
+                  const sender = people.get(payment.fromId);
+                  const receiver = people.get(payment.toId);
+                  if (!sender || !receiver) return null;
+                  const pending = payment.status === "pending";
+                  return (
+                    <li key={payment.id} className={cn(rowClass, "p-0 [--inset:4.6rem]")}>
+                      <button
+                        type="button"
+                        onClick={() => openEditor({ kind: "payment", paymentId: payment.id })}
+                        className="flex min-h-16 w-full items-center gap-3 px-4 py-2 text-left hover:bg-fill-4"
+                      >
+                        <span className="flex shrink-0 items-center">
+                          <Avatar person={sender} size="sm" ring />
+                          <Avatar person={receiver} size="sm" ring className="-ml-2" />
+                        </span>
+                        <span className="grid min-w-0 flex-1">
+                          <span className="truncate text-subhead">
+                            <strong className="font-semibold">{names.get(payment.fromId)}</strong>
+                            <span className="text-label-2"> pagou </span>
+                            <strong className="font-semibold">{names.get(payment.toId)}</strong>
+                          </span>
+                          <span className="flex items-center gap-1 text-footnote text-label-2">
+                            {pending ? <Clock className="size-3.5 text-[var(--sys-orange)]" /> : <CircleCheck className="size-3.5 text-credit" />}
+                            {pending ? "Aguardando confirmação" : "Confirmado"} · {eventDate(payment.date)}
+                            {attachments.has(payment.id) && <Paperclip className="size-3.5" aria-label="Com comprovante" />}
+                          </span>
+                        </span>
+                        <strong className={cn("money text-body font-semibold", pending && "text-label-2")}>{brl(payment.cents)}</strong>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : (
+              <EmptyState icon={ReceiptText} title="Nenhum pagamento ainda">
+                Quando alguém pagar a sua parte, toque em “Já foi pago” e anexe o comprovante.
+              </EmptyState>
+            )}
+          </Group>
         </div>
 
-        <Group title="Saldos individuais" id="balances-title" footer="Saldo = total pago − cota nas despesas.">
+        <div className="grid min-w-0 gap-8 lg:gap-6">
+        <Link href="/fechamento/" className="pressable surface group flex items-center gap-3.5 rounded-2xl p-4">
+          <span className="grid size-11 shrink-0 place-items-center rounded-[0.8rem] bg-tint-soft text-tint-text">
+            <FileText className="size-5" />
+          </span>
+          <span className="grid min-w-0 flex-1">
+            <strong className="text-body font-semibold">Fechamento da viagem</strong>
+            <span className="text-footnote text-label-2">Resumo para mandar no grupo, imprimir ou salvar em PDF</span>
+          </span>
+          <ChevronRight className="size-4 text-label-3 transition-transform group-hover:translate-x-0.5" />
+        </Link>
+        <Group title="Saldos individuais" id="balances-title" footer="Saldo = total pago − cota nas despesas + pagamentos feitos − pagamentos recebidos.">
           {report.people.length ? (
             <BalanceChart people={report.people} detailed />
           ) : (
@@ -72,6 +164,7 @@ export function SettlementView() {
             </EmptyState>
           )}
         </Group>
+        </div>
       </div>
     </>
   );

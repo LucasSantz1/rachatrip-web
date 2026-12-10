@@ -20,14 +20,43 @@ export interface BalanceEntry {
   balance: number;
 }
 
+/** Como uma despesa é dividida. Sem valor, vale "equal" (como na versão original). */
+export type SplitMode = "equal" | "amounts" | "percent" | "weights";
+
 export interface ExpenseLike {
   cents: number;
   payerId: string;
   participantIds: string[];
   category: string;
+  splitMode?: SplitMode;
+  /**
+   * Um valor por participante, na mesma ordem de `participantIds`:
+   * centavos ("amounts"), centésimos de ponto percentual, somando 10000
+   * ("percent"), ou pesos inteiros ("weights").
+   */
+  splitValues?: number[];
 }
 
-export type PersonSummary<P> = P & { paid: number; share: number; balance: number };
+/** Pagamento do acerto. Só os confirmados mudam os saldos. */
+export interface PaymentLike {
+  fromId: string;
+  toId: string;
+  cents: number;
+  status?: "pending" | "confirmed";
+}
+
+export type PersonSummary<P> = P & {
+  /** Total das despesas que a pessoa pagou. */
+  paid: number;
+  /** Soma das cotas da pessoa nas despesas. */
+  share: number;
+  /** Pagamentos do acerto confirmados que a pessoa fez. */
+  sent: number;
+  /** Pagamentos do acerto confirmados que a pessoa recebeu. */
+  received: number;
+  /** paid − share + sent − received: positivo recebe, negativo paga. */
+  balance: number;
+};
 
 export interface Summary<P> {
   total: number;
@@ -69,12 +98,78 @@ export function splitEqually(cents: number, participantIds: readonly string[]): 
   }));
 }
 
+/**
+ * Divide por pesos com o método do maior resto: cada um recebe a parte
+ * inteira e os centavos que sobram vão para os maiores restos (empate: quem
+ * vem primeiro na lista). O total sempre fecha.
+ */
+export function splitByWeights(cents: number, participantIds: readonly string[], weights: readonly number[]): Share[] {
+  if (!Number.isSafeInteger(cents) || cents <= 0) throw new RangeError("A despesa deve ser maior que zero.");
+  if (!participantIds.length || new Set(participantIds).size !== participantIds.length) {
+    throw new RangeError("Escolha pelo menos um participante, sem duplicatas.");
+  }
+  if (weights.length !== participantIds.length || weights.some((weight) => !Number.isSafeInteger(weight) || weight < 0)) {
+    throw new RangeError("Informe um peso inteiro para cada participante.");
+  }
+  const total = weights.reduce((sum, weight) => sum + BigInt(weight), 0n);
+  if (total <= 0n) throw new RangeError("Os pesos precisam somar mais que zero.");
+  const amount = BigInt(cents);
+  const parts = weights.map((weight, index) => {
+    const raw = amount * BigInt(weight);
+    return { index, base: raw / total, remainder: raw % total };
+  });
+  let leftover = amount - parts.reduce((sum, part) => sum + part.base, 0n);
+  const order = [...parts].sort((left, right) =>
+    left.remainder === right.remainder ? left.index - right.index : left.remainder > right.remainder ? -1 : 1,
+  );
+  const extra = new Set<number>();
+  for (const part of order) {
+    if (leftover <= 0n) break;
+    extra.add(part.index);
+    leftover -= 1n;
+  }
+  return parts.map((part) => ({
+    id: participantIds[part.index],
+    cents: Number(part.base) + Number(extra.has(part.index)),
+  }));
+}
+
+/** Cotas de uma despesa conforme o modo de rateio. */
+export function computeShares(expense: Pick<ExpenseLike, "cents" | "participantIds" | "splitMode" | "splitValues">): Share[] {
+  const { cents, participantIds, splitValues = [] } = expense;
+  switch (expense.splitMode ?? "equal") {
+    case "equal":
+      return splitEqually(cents, participantIds);
+    case "amounts": {
+      if (
+        splitValues.length !== participantIds.length ||
+        splitValues.some((value) => !Number.isSafeInteger(value) || value < 0) ||
+        splitValues.reduce((sum, value) => sum + value, 0) !== cents
+      ) {
+        throw new RangeError("Os valores por pessoa precisam somar o total da despesa.");
+      }
+      if (new Set(participantIds).size !== participantIds.length) {
+        throw new RangeError("Escolha pelo menos um participante, sem duplicatas.");
+      }
+      return participantIds.map((id, index) => ({ id, cents: splitValues[index] }));
+    }
+    case "percent":
+      if (splitValues.reduce((sum, value) => sum + value, 0) !== 10000) {
+        throw new RangeError("Os percentuais precisam somar 100%.");
+      }
+      return splitByWeights(cents, participantIds, splitValues);
+    case "weights":
+      return splitByWeights(cents, participantIds, splitValues);
+  }
+}
+
 export function summarize<P extends { id: string }>(
   participants: readonly P[],
   expenses: readonly ExpenseLike[],
+  payments: readonly PaymentLike[] = [],
 ): Summary<P> {
   const people = new Map<string, PersonSummary<P>>(
-    participants.map((person) => [person.id, { ...person, paid: 0, share: 0, balance: 0 }]),
+    participants.map((person) => [person.id, { ...person, paid: 0, share: 0, sent: 0, received: 0, balance: 0 }]),
   );
   const categories = new Map<string, number>();
   let total = 0;
@@ -82,7 +177,7 @@ export function summarize<P extends { id: string }>(
   for (const expense of expenses) {
     const payer = people.get(expense.payerId);
     if (!payer) throw new RangeError("Pagador ausente.");
-    const shares = splitEqually(expense.cents, expense.participantIds);
+    const shares = computeShares(expense);
     for (const share of shares) {
       const person = people.get(share.id);
       if (!person) throw new RangeError("Participante ausente.");
@@ -93,7 +188,17 @@ export function summarize<P extends { id: string }>(
     payer.paid += expense.cents;
     categories.set(expense.category, (categories.get(expense.category) ?? 0) + expense.cents);
   }
-  for (const person of people.values()) person.balance = person.paid - person.share;
+  for (const payment of payments) {
+    if (payment.status === "pending") continue;
+    const from = people.get(payment.fromId);
+    const to = people.get(payment.toId);
+    if (!from || !to) throw new RangeError("Pagamento com participante ausente.");
+    from.sent += payment.cents;
+    to.received += payment.cents;
+  }
+  for (const person of people.values()) {
+    person.balance = person.paid - person.share + person.sent - person.received;
+  }
   return { total, people: [...people.values()], categories };
 }
 

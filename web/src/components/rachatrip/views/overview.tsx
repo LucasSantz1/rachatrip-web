@@ -1,12 +1,28 @@
 "use client";
 
-import { ArrowLeftRight, CalendarDays, ChevronRight, Luggage, MapPin, Pencil, ReceiptText, UsersRound, Wallet, type LucideIcon } from "lucide-react";
+import {
+  ArrowLeftRight,
+  CalendarDays,
+  ChevronRight,
+  History,
+  Luggage,
+  MapPin,
+  Pencil,
+  QrCode,
+  ReceiptText,
+  UserPlus,
+  UsersRound,
+  Wallet,
+  type LucideIcon,
+} from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
-import { brl, eventDate, plural, tripDates, tripLengthInDays } from "@/lib/format";
+import { categories, categoryKeys } from "@/lib/demo";
+import { brl, eventDate, firstName, plural, shortNames, signed, tripDates, tripLengthInDays } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { AvatarStack } from "../avatar";
+import { Avatar, AvatarStack } from "../avatar";
+import { CategoryIcon, categoryColor } from "../category-icon";
 import { BalanceChart, CategoryBar, sortedCategories, TransferRows } from "../charts";
 import { ExpenseList } from "../expense-list";
 import { useRachaTrip } from "../provider";
@@ -17,7 +33,7 @@ import { EmptyState, Group } from "../ui";
 const RECENT = 6;
 
 export function OverviewView() {
-  const { trip, report, settlement, openEditor } = useRachaTrip();
+  const { trip, report, settlement, openEditor, isAdmin, me } = useRachaTrip();
   const people = new Map(trip.participants.map((person) => [person.id, person]));
   const transferCount = settlement.status === "ready" ? settlement.transfers.length : settlement.status === "failed" ? "—" : "…";
   const days = tripLengthInDays(trip);
@@ -26,6 +42,7 @@ export function OverviewView() {
   return (
     <>
       <Hero />
+      {me && <MyCard />}
 
       <section aria-label="Indicadores da viagem" className="mt-4 grid grid-cols-2 gap-3 lg:mt-5 lg:grid-cols-4 lg:gap-4">
         <Widget icon={Wallet} tone="var(--sys-green)" label="Total da viagem" value={brl(report.total)}>
@@ -73,6 +90,7 @@ export function OverviewView() {
               people={trip.participants}
               limit={RECENT}
               onSelect={(expense) => openEditor({ kind: "expense", expenseId: expense.id })}
+              receipts={new Set((trip.attachments ?? []).flatMap((attachment) => (attachment.expenseId ? [attachment.expenseId] : [])))}
             />
           ) : (
             <div className="surface rounded-2xl">
@@ -82,7 +100,7 @@ export function OverviewView() {
                 action={
                   trip.participants.length ? (
                     <Button onClick={() => openEditor({ kind: "expense" })}>Nova despesa</Button>
-                  ) : (
+                  ) : !isAdmin ? undefined : (
                     <Button variant="soft" onClick={() => openEditor({ kind: "person" })}>
                       Adicionar participante
                     </Button>
@@ -98,6 +116,7 @@ export function OverviewView() {
         </section>
 
         <div className="grid min-w-0 gap-8 lg:gap-6">
+          {(trip.budgetCents || Object.keys(trip.categoryBudgets ?? {}).length > 0) && <BudgetCard />}
           <Group title="Saldos individuais" id="balances-title">
             {report.people.length ? (
               <BalanceChart people={report.people} />
@@ -132,7 +151,7 @@ export function OverviewView() {
 }
 
 function Hero() {
-  const { trip, openEditor } = useRachaTrip();
+  const { trip, openEditor, isAdmin } = useRachaTrip();
   const dates = tripDates(trip);
   return (
     <section
@@ -152,9 +171,18 @@ function Hero() {
         ) : (
           <span />
         )}
-        <Button variant="glass-clear" size="icon" aria-label="Editar viagem" onClick={() => openEditor({ kind: "trip", tripId: trip.id })}>
-          <Pencil className="size-[1.1rem]" />
-        </Button>
+        <div className="flex gap-2">
+          {trip.sync && (
+            <Button variant="glass-clear" size="icon" aria-label="Histórico da viagem" className="lg:hidden" onClick={() => openEditor({ kind: "history" })}>
+              <History className="size-[1.1rem]" />
+            </Button>
+          )}
+          {isAdmin && (
+            <Button variant="glass-clear" size="icon" aria-label="Editar viagem" onClick={() => openEditor({ kind: "trip", tripId: trip.id })}>
+              <Pencil className="size-[1.1rem]" />
+            </Button>
+          )}
+        </div>
       </div>
 
       <div className="flex flex-wrap items-end justify-between gap-4">
@@ -228,5 +256,139 @@ function Widget({
     </Link>
   ) : (
     <div className={className}>{body}</div>
+  );
+}
+
+/** "Minha conta": o que a pessoa deste aparelho deve ou tem a receber. */
+function MyCard() {
+  const { trip, report, settlement, openEditor, me } = useRachaTrip();
+  if (!me) return null;
+  const mine = report.people.find((person) => person.id === me.id);
+  const names = shortNames(trip.participants);
+  const transfers = settlement.status === "ready" ? settlement.transfers.filter((transfer) => transfer.from === me.id || transfer.to === me.id) : [];
+  const balance = mine?.balance ?? 0;
+  const pending = (trip.payments ?? []).filter((payment) => payment.status === "pending" && payment.toId === me.id);
+
+  return (
+    <section aria-label="Minha conta" className="surface mt-4 grid gap-4 rounded-[1.375rem] p-4 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center sm:gap-5 sm:p-5 lg:mt-5">
+      <button type="button" onClick={() => openEditor({ kind: "person-detail", personId: me.id })} className="pressable flex items-center gap-3 text-left">
+        <Avatar person={me} size="lg" />
+        <span className="grid">
+          <span className="text-footnote font-semibold text-label-2">Olá, {firstName(me.name)}</span>
+          <strong className={`money font-rounded text-title2 font-bold ${balance > 0 ? "text-credit" : balance < 0 ? "text-debit" : ""}`}>
+            {balance ? signed(balance) : "Tudo certo"}
+          </strong>
+          <span className="text-footnote text-label-2">{balance > 0 ? "você tem a receber" : balance < 0 ? "você precisa pagar" : "você está em dia"}</span>
+        </span>
+      </button>
+      <div className="grid gap-2">
+        {transfers.map((transfer) => {
+          const paying = transfer.from === me.id;
+          return (
+            <div key={`${transfer.from}-${transfer.to}`} className="flex flex-wrap items-center gap-2 rounded-xl bg-fill-4 px-3 py-2">
+              <span className="grid min-w-[8rem] flex-1 leading-tight">
+                <span className="text-footnote text-label-2">
+                  {paying ? "Pagar " : "Receber de "}
+                  <strong className="font-semibold text-label">{names.get(paying ? transfer.to : transfer.from)}</strong>
+                </span>
+                <strong className="money text-body font-semibold">{brl(transfer.cents)}</strong>
+              </span>
+              {paying && (
+                <Button size="sm" variant="secondary" onClick={() => openEditor({ kind: "pix", fromId: transfer.from, toId: transfer.to, cents: transfer.cents })}>
+                  <QrCode />
+                  Pix
+                </Button>
+              )}
+              <Button size="sm" variant="soft" onClick={() => openEditor({ kind: "payment", fromId: transfer.from, toId: transfer.to, cents: transfer.cents })}>
+                {paying ? "Já paguei" : "Recebi"}
+              </Button>
+            </div>
+          );
+        })}
+        {pending.map((payment) => (
+          <button
+            key={payment.id}
+            type="button"
+            onClick={() => openEditor({ kind: "payment", paymentId: payment.id })}
+            className="flex items-center gap-2 rounded-xl bg-[color-mix(in_srgb,var(--sys-orange)_14%,transparent)] px-3 py-2 text-left text-subhead"
+          >
+            <span className="flex-1">
+              <strong className="font-semibold">{names.get(payment.fromId)}</strong> disse que pagou {brl(payment.cents)}. Confirme o recebimento.
+            </span>
+            <ChevronRight className="size-4 text-label-3" />
+          </button>
+        ))}
+        {!transfers.length && !pending.length && (
+          <p className="text-subhead text-label-2">
+            {me.pixKey ? "Nenhum acerto pendente com você." : "Cadastre sua chave Pix para quem te deve pagar com um toque."}
+          </p>
+        )}
+        {!me.pixKey && (
+          <Button size="sm" variant="plain" className="justify-self-start" onClick={() => openEditor({ kind: "person-detail", personId: me.id })}>
+            <UserPlus />
+            Adicionar minha chave Pix
+          </Button>
+        )}
+      </div>
+    </section>
+  );
+}
+
+/** Orçamento total e por categoria, com barra de progresso. */
+function BudgetCard() {
+  const { trip, report, openEditor, isAdmin } = useRachaTrip();
+  const rows = categoryKeys.filter((key) => trip.categoryBudgets?.[key]);
+  const used = trip.budgetCents ? report.total / trip.budgetCents : 0;
+  const bar = (ratio: number, color: string) => (
+    <span className="block h-2 overflow-hidden rounded-full bg-fill-3">
+      <span
+        className="block h-full rounded-full transition-[width] duration-700"
+        style={{ width: `${Math.min(100, ratio * 100)}%`, background: ratio > 1 ? "var(--debit)" : ratio > 0.85 ? "var(--sys-orange)" : color }}
+      />
+    </span>
+  );
+  return (
+    <Group
+      title="Orçamento"
+      id="budget-title"
+      action={
+        isAdmin ? (
+          <Button variant="plain" size="sm" className="-mr-2" onClick={() => openEditor({ kind: "trip", tripId: trip.id })}>
+            Ajustar
+          </Button>
+        ) : undefined
+      }
+    >
+      <div className="grid gap-4 p-4">
+        {trip.budgetCents ? (
+          <div className="grid gap-2">
+            <div className="flex items-baseline justify-between gap-2">
+              <strong className="money font-rounded text-title3 font-bold">{brl(report.total)}</strong>
+              <span className="text-footnote text-label-2">de {brl(trip.budgetCents)}</span>
+            </div>
+            {bar(used, "var(--tint)")}
+            <span className={`text-footnote ${used > 1 ? "font-semibold text-debit" : "text-label-2"}`}>
+              {used > 1 ? `Passou ${brl(report.total - trip.budgetCents)} do orçamento` : `Restam ${brl(trip.budgetCents - report.total)} (${Math.round(used * 100)}% usado)`}
+            </span>
+          </div>
+        ) : null}
+        {rows.map((key) => {
+          const limit = trip.categoryBudgets![key]!;
+          const spent = report.categories.get(key) ?? 0;
+          return (
+            <div key={key} className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-1.5">
+              <CategoryIcon category={key} size="sm" className="row-span-2" />
+              <span className="flex items-baseline justify-between gap-2 text-subhead">
+                <span className="truncate">{categories[key].label}</span>
+                <span className="money shrink-0 text-footnote text-label-2">
+                  {brl(spent)} / {brl(limit)}
+                </span>
+              </span>
+              {bar(spent / limit, categoryColor(key))}
+            </div>
+          );
+        })}
+      </div>
+    </Group>
   );
 }

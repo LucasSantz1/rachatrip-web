@@ -20,7 +20,8 @@ const inter = localFont({
 export const metadata: Metadata = {
   title: "RachaTrip",
   description: "Organize as despesas da viagem, divida os gastos e acerte as contas.",
-  appleWebApp: { title: "RachaTrip", statusBarStyle: "black-translucent" },
+  appleWebApp: { capable: true, title: "RachaTrip", statusBarStyle: "black-translucent" },
+  icons: { apple: "/apple-touch-icon.png" },
 };
 
 export const viewport: Viewport = {

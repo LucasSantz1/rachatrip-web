@@ -23,6 +23,7 @@ export function Sheet({
   error,
   footerStart,
   children,
+  readOnly = false,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -33,6 +34,8 @@ export function Sheet({
   error?: string;
   footerStart?: ReactNode;
   children: ReactNode;
+  /** Só leitura: sem botão de salvar. */
+  readOnly?: boolean;
 }) {
   const wide = useWideSheet();
   const errorRef = useRef<HTMLParagraphElement>(null);
@@ -43,7 +46,7 @@ export function Sheet({
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    onSubmit();
+    if (!readOnly) onSubmit();
   };
 
   const Title = wide ? DialogTitle : DrawerTitle;
@@ -72,9 +75,13 @@ export function Sheet({
               <Description className="sr-only">{title}</Description>
             )}
           </div>
-          <Button type="submit" size="icon" aria-label={submitLabel}>
-            <Check className="size-5" strokeWidth={2.8} />
-          </Button>
+          {readOnly ? (
+            <span />
+          ) : (
+            <Button type="submit" size="icon" aria-label={submitLabel}>
+              <Check className="size-5" strokeWidth={2.8} />
+            </Button>
+          )}
         </div>
       )}
 
@@ -94,10 +101,10 @@ export function Sheet({
           <div className="ml-auto flex gap-2">
             <Close asChild>
               <Button type="button" variant="secondary">
-                Cancelar
+                {readOnly ? "Fechar" : "Cancelar"}
               </Button>
             </Close>
-            <Button type="submit">{submitLabel}</Button>
+            {!readOnly && <Button type="submit">{submitLabel}</Button>}
           </div>
         </div>
       )}

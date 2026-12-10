@@ -1,3 +1,4 @@
+import { PiggyBank } from "lucide-react";
 import { initials } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -28,12 +29,13 @@ export function Avatar({
   className,
   ring = false,
 }: {
-  person: { name: string; color: number };
+  person: { name: string; color: number; kind?: "person" | "fund" };
   size?: keyof typeof sizes;
   className?: string;
   ring?: boolean;
 }) {
-  const [from, to] = avatarColor(person.color);
+  const fund = person.kind === "fund";
+  const [from, to] = fund ? ["#ffd76a", "#f5a623"] : avatarColor(person.color);
   return (
     <span
       aria-hidden="true"
@@ -46,7 +48,7 @@ export function Avatar({
       )}
       style={{ backgroundImage: `linear-gradient(160deg, ${from}, ${to})` }}
     >
-      {initials(person.name)}
+      {fund ? <PiggyBank className="size-[55%]" strokeWidth={2.2} /> : initials(person.name)}
     </span>
   );
 }

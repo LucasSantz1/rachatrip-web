@@ -1,10 +1,11 @@
 "use client";
 
-import { Download, Luggage, Plus } from "lucide-react";
+import { Download, History, Luggage, Plus, UserPlus } from "lucide-react";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { SyncBadge } from "./account-card";
 import { BrandMark } from "./brand";
 import { Editors } from "./editors";
 import { useScrolled } from "./hooks";
@@ -37,11 +38,14 @@ function ReadyShell({ children }: { children: ReactNode }) {
   const section = sectionFor(pathname);
   const { trip } = useRachaTrip();
 
+  // A tela do link pessoal aparece sozinha, sem menu.
+  if (pathname?.startsWith("/entrar")) return <>{children}</>;
+
   return (
     <>
       <Ambient />
       <Sidebar current={section.key} />
-      <div className="relative min-h-dvh lg:pl-[18.5rem]">
+      <div className="relative min-h-dvh lg:pl-[18.5rem] print:pl-0">
         <DesktopToolbar section={section.key} title={section.key === "overview" ? trip.name : section.label} />
         <MobileHeader title={section.key === "overview" ? trip.name : section.label} />
         <main
@@ -66,7 +70,7 @@ function Ambient() {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none fixed inset-x-0 top-0 -z-10 h-[75vh] overflow-hidden opacity-55 [mask-image:linear-gradient(to_bottom,black_10%,transparent)] dark:opacity-40"
+      className="pointer-events-none fixed inset-x-0 top-0 -z-10 h-[75vh] overflow-hidden opacity-55 print:hidden [mask-image:linear-gradient(to_bottom,black_10%,transparent)] dark:opacity-40"
     >
       <div className="absolute -inset-[15%] scale-110 blur-[90px] saturate-150">
         <TripCover trip={trip} detail={false} eager className="size-full" sizes="40vw" />
@@ -76,8 +80,8 @@ function Ambient() {
 }
 
 function usePrimaryAction(section: SectionKey) {
-  const { openEditor, exportSummary, settlement } = useRachaTrip();
-  if (section === "people") return { label: "Adicionar participante", icon: Plus, run: () => openEditor({ kind: "person" }) };
+  const { openEditor, exportSummary, settlement, isAdmin } = useRachaTrip();
+  if (section === "people" && isAdmin) return { label: "Adicionar participante", icon: Plus, run: () => openEditor({ kind: "person" }) };
   if (section === "settlement") {
     return { label: "Exportar resumo", icon: Download, run: exportSummary, disabled: settlement.status !== "ready" };
   }
@@ -86,11 +90,11 @@ function usePrimaryAction(section: SectionKey) {
 
 function DesktopToolbar({ section, title }: { section: SectionKey; title: string }) {
   const scrolled = useScrolled(section === "overview" ? 260 : 80);
-  const { exportSummary, settlement } = useRachaTrip();
+  const { exportSummary, settlement, openEditor, trip, isAdmin } = useRachaTrip();
   const primary = usePrimaryAction(section);
   const PrimaryIcon = primary.icon;
   return (
-    <div className="sticky top-0 z-30 hidden h-[4.75rem] items-center gap-3 px-8 lg:flex">
+    <div className="sticky top-0 z-30 hidden h-[4.75rem] items-center gap-3 px-8 lg:flex print:hidden">
       <div className={cn("scroll-edge-top absolute inset-x-0 -bottom-6 top-0 -z-10 transition-opacity duration-300", scrolled ? "opacity-100" : "opacity-0")} />
       <p
         className={cn(
@@ -102,6 +106,18 @@ function DesktopToolbar({ section, title }: { section: SectionKey; title: string
         {title}
       </p>
       <div className="ml-auto flex items-center gap-2">
+        <SyncBadge onOpenAccount={() => openEditor({ kind: "account" })} />
+        {trip.sync && (
+          <Button variant="glass" size="icon" aria-label="Histórico da viagem" title="Histórico" onClick={() => openEditor({ kind: "history" })}>
+            <History />
+          </Button>
+        )}
+        {!trip.demo && (isAdmin || trip.sync) && (
+          <Button variant="glass" onClick={() => openEditor({ kind: "share" })}>
+            <UserPlus />
+            Compartilhar
+          </Button>
+        )}
         {section !== "settlement" && section !== "people" && (
           <Button variant="glass" onClick={exportSummary} disabled={settlement.status !== "ready"} aria-label="Exportar resumo em CSV">
             <Download />
@@ -119,9 +135,9 @@ function DesktopToolbar({ section, title }: { section: SectionKey; title: string
 
 function MobileHeader({ title }: { title: string }) {
   const scrolled = useScrolled(60);
-  const { openEditor, exportSummary, settlement } = useRachaTrip();
+  const { openEditor, exportSummary, settlement, trip, isAdmin } = useRachaTrip();
   return (
-    <header className="sticky top-0 z-30 flex items-center gap-3 px-4 pt-[calc(env(safe-area-inset-top)+0.5rem)] pb-2 lg:hidden">
+    <header className="sticky top-0 z-30 flex items-center gap-3 px-4 pt-[calc(env(safe-area-inset-top)+0.5rem)] pb-2 lg:hidden print:hidden">
       <div className={cn("scroll-edge-top absolute inset-x-0 -bottom-5 top-0 -z-10 transition-opacity duration-300", scrolled ? "opacity-100" : "opacity-0")} />
       <Button variant="glass" size="icon" aria-label="Abrir viagens" onClick={() => openEditor({ kind: "trips" })}>
         <Luggage className="size-5" />
@@ -135,15 +151,22 @@ function MobileHeader({ title }: { title: string }) {
       >
         {title}
       </p>
-      <Button
-        variant="glass"
-        size="icon"
-        aria-label="Exportar resumo em CSV"
-        onClick={exportSummary}
-        disabled={settlement.status !== "ready"}
-      >
-        <Download className="size-5" />
-      </Button>
+      <SyncBadge onOpenAccount={() => openEditor({ kind: "account" })} className="h-11" />
+      {!trip.demo && (isAdmin || trip.sync) ? (
+        <Button variant="glass" size="icon" aria-label="Compartilhar viagem" onClick={() => openEditor({ kind: "share" })}>
+          <UserPlus className="size-5" />
+        </Button>
+      ) : (
+        <Button
+          variant="glass"
+          size="icon"
+          aria-label="Exportar resumo em CSV"
+          onClick={exportSummary}
+          disabled={settlement.status !== "ready"}
+        >
+          <Download className="size-5" />
+        </Button>
+      )}
     </header>
   );
 }

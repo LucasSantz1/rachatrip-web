@@ -4,7 +4,7 @@ RachaTrip é um aplicativo para dividir despesas de viagens. Esta edição funci
 
 ## Versão Next.js (em migração)
 
-A pasta `web/` tem a nova versão em Next.js + TypeScript, com o redesenho no estilo da Apple. Ela usa os mesmos cálculos, a mesma chave de armazenamento e o mesmo formato de CSV. Veja [web/README.md](web/README.md).
+A pasta `web/` tem a nova versão em Next.js + TypeScript, com o redesenho no estilo da Apple. Ela usa os mesmos cálculos, a mesma chave de armazenamento e o mesmo formato de CSV, e acrescenta link pessoal para cada participante, sincronização com Supabase, PWA offline, Pix, comprovantes, caixinha, moedas e orçamento. Veja [web/README.md](web/README.md).
 
 ```powershell
 cd web

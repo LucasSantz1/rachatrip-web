@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowRight } from "lucide-react";
-import { useId } from "react";
+import { useId, type ReactNode } from "react";
 import { categories } from "@/lib/demo";
 import type { PersonSummary, Transfer } from "@/lib/finance";
 import { brl, initials, shortNames, signed } from "@/lib/format";
@@ -118,15 +118,26 @@ export function BalanceChart({ people, detailed = false }: { people: PersonSumma
   );
 }
 
-export function TransferRows({ transfers, people }: { transfers: Transfer[]; people: Map<string, Participant> }) {
+export function TransferRows({
+  transfers,
+  people,
+  actions,
+}: {
+  transfers: Transfer[];
+  people: Map<string, Participant>;
+  /** Botões extras por transferência (Pix, registrar pagamento). */
+  actions?: (transfer: Transfer) => ReactNode;
+}) {
   const names = shortNames([...people.values()]);
   return (
     <ul>
-      {transfers.map(({ from, to, cents }) => {
+      {transfers.map((transfer) => {
+        const { from, to, cents } = transfer;
         const sender = people.get(from)!;
         const receiver = people.get(to)!;
+        const extra = actions?.(transfer);
         return (
-          <li key={`${from}-${to}`} className={cn(rowClass, "min-h-16 gap-2.5 [--inset:1rem]")}>
+          <li key={`${from}-${to}`} className={cn(rowClass, "min-h-16 flex-wrap gap-2.5 [--inset:1rem]")}>
             <span className="flex shrink-0 items-center">
               <Avatar person={sender} size="sm" ring />
               <span className="z-10 -mx-1.5 grid size-5 place-items-center rounded-full bg-elevated text-label-2 shadow-[0_0_0_0.5px_var(--separator)]">
@@ -140,6 +151,7 @@ export function TransferRows({ transfers, people }: { transfers: Transfer[]; peo
               <strong className="font-semibold">{names.get(to)}</strong>
             </span>
             <strong className="money shrink-0 text-body font-semibold">{brl(cents)}</strong>
+            {extra && <span className="flex w-full justify-end gap-2 pl-[4.6rem] sm:w-auto sm:pl-0">{extra}</span>}
           </li>
         );
       })}

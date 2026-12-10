@@ -1,11 +1,13 @@
 "use client";
 
-import { Check, LockKeyhole, Plus, TriangleAlert } from "lucide-react";
+import { Check, Cloud, LockKeyhole, Plus, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { shortTripDates } from "@/lib/format";
 import { selectTrip } from "@/lib/trip-actions";
 import { cn } from "@/lib/utils";
+import { useCloud } from "@/lib/cloud";
+import { AccountCard } from "./account-card";
 import { BrandMark, Wordmark } from "./brand";
 import { useRachaTrip } from "./provider";
 import { sections, type SectionKey } from "./sections";
@@ -14,12 +16,13 @@ import { TripCover } from "./trip-cover";
 /** Barra lateral flutuante em Liquid Glass (macOS / iPadOS). */
 export function Sidebar({ current }: { current: SectionKey }) {
   const { state, trip, apply, openEditor, savedLocally } = useRachaTrip();
+  const cloud = useCloud();
   const router = useRouter();
 
   return (
     <aside
       aria-label="Menu do RachaTrip"
-      className="glass glass-strong fixed top-3 bottom-3 left-3 z-40 hidden w-[17.25rem] flex-col rounded-[1.75rem] lg:flex"
+      className="glass glass-strong fixed top-3 bottom-3 left-3 z-40 hidden w-[17.25rem] flex-col rounded-[1.75rem] lg:flex print:hidden"
     >
       <Link href="/" className="pressable mx-3 mt-4 mb-5 flex items-center gap-2.5 self-start rounded-xl px-2 py-1" aria-label="RachaTrip, visão geral">
         <BrandMark />
@@ -70,8 +73,9 @@ export function Sidebar({ current }: { current: SectionKey }) {
                   <TripCover trip={item} detail={false} className="size-10 shrink-0 rounded-[0.7rem] shadow-[0_0_0_0.5px_rgb(0_0_0/0.1)]" sizes="40px" />
                   <span className="grid min-w-0 flex-1">
                     <strong className="truncate text-subhead font-semibold">{item.name}</strong>
-                    <span className="truncate text-caption1 text-label-2">
-                      {item.demo ? "Demonstração" : dates || `${item.participants.length} pessoas`}
+                    <span className="flex min-w-0 items-center gap-1 text-caption1 text-label-2">
+                      {item.sync && <Cloud className="size-3 shrink-0" aria-label="Compartilhada" />}
+                      <span className="truncate">{item.demo ? "Demonstração" : dates || `${item.participants.length} pessoas`}</span>
                     </span>
                   </span>
                   {active && <Check className="size-4 text-tint-text" strokeWidth={2.6} aria-hidden="true" />}
@@ -92,15 +96,19 @@ export function Sidebar({ current }: { current: SectionKey }) {
         </button>
       </div>
 
-      <p
-        className={cn(
-          "mx-3 mb-3 flex items-center gap-2 rounded-xl px-3 py-2.5 text-caption1",
-          savedLocally ? "text-label-2" : "bg-debit-soft text-debit",
-        )}
-      >
-        {savedLocally ? <LockKeyhole className="size-3.5" /> : <TriangleAlert className="size-3.5" />}
-        {savedLocally ? "Dados salvos neste navegador" : "Armazenamento local indisponível"}
-      </p>
+      {cloud.enabled && savedLocally ? (
+        <AccountCard className="mx-3 mb-3 w-auto bg-transparent p-2 shadow-none hover:bg-fill-4" onOpen={() => openEditor({ kind: "account" })} />
+      ) : (
+        <p
+          className={cn(
+            "mx-3 mb-3 flex items-center gap-2 rounded-xl px-3 py-2.5 text-caption1",
+            savedLocally ? "text-label-2" : "bg-debit-soft text-debit",
+          )}
+        >
+          {savedLocally ? <LockKeyhole className="size-3.5" /> : <TriangleAlert className="size-3.5" />}
+          {savedLocally ? "Dados salvos neste navegador" : "Armazenamento local indisponível"}
+        </p>
+      )}
     </aside>
   );
 }
