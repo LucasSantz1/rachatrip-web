@@ -1,0 +1,12 @@
+{
+  // Publica o site estático gerado por `npm run build` (pasta out/) no
+  // Cloudflare Workers, sem código de servidor.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "rachatrip-web",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./out",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page"
+  }
+}
