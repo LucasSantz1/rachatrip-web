@@ -8,7 +8,7 @@ import { BrandMark } from "../brand";
  * Fundo noturno das telas de conta, como na eficiência energética, nas cores
  * do RachaTrip: verde-escuro da marca com um brilho laranja do pôr do sol.
  */
-export function AuthShell({ children, back = { href: "/", label: "Voltar para o app" } }: { children: ReactNode; back?: { href: string; label: string } }) {
+export function AuthShell({ children, back = { href: "/", label: "Início" } }: { children: ReactNode; back?: { href: string; label: string } }) {
   return (
     <div className="relative min-h-dvh overflow-hidden bg-[#0b1f17] text-white">
       <div

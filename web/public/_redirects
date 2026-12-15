@@ -1,0 +1,10 @@
+# O app passou a morar em /app/. Endereços antigos (favoritos, atalhos do
+# app instalado) seguem funcionando.
+/despesas /app/despesas/ 301
+/despesas/ /app/despesas/ 301
+/pessoas /app/pessoas/ 301
+/pessoas/ /app/pessoas/ 301
+/acertos /app/acertos/ 301
+/acertos/ /app/acertos/ 301
+/fechamento /app/fechamento/ 301
+/fechamento/ /app/fechamento/ 301

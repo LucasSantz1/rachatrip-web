@@ -16,7 +16,7 @@ interface User {
 }
 
 const owner: User = { id: "00000000-0000-4000-8000-000000000001", anon: false };
-const bruno: User = { id: "00000000-0000-4000-8000-000000000002", anon: true };
+const bruno: User = { id: "00000000-0000-4000-8000-000000000002", anon: false };
 const outsider: User = { id: "00000000-0000-4000-8000-000000000004", anon: false };
 const ceo: User = { id: "00000000-0000-4000-8000-000000000009", anon: false };
 

@@ -24,7 +24,7 @@ export function Sidebar({ current }: { current: SectionKey }) {
       aria-label="Menu do RachaTrip"
       className="glass glass-strong fixed top-3 bottom-3 left-3 z-40 hidden w-[17.25rem] flex-col rounded-[1.75rem] lg:flex print:hidden"
     >
-      <Link href="/" className="pressable mx-3 mt-4 mb-5 flex items-center gap-2.5 self-start rounded-xl px-2 py-1" aria-label="RachaTrip, visão geral">
+      <Link href="/app/" className="pressable mx-3 mt-4 mb-5 flex items-center gap-2.5 self-start rounded-xl px-2 py-1" aria-label="RachaTrip, visão geral">
         <BrandMark />
         <Wordmark />
       </Link>
@@ -63,7 +63,7 @@ export function Sidebar({ current }: { current: SectionKey }) {
                   aria-pressed={active}
                   onClick={() => {
                     apply({ state: selectTrip(state, item.id) });
-                    router.push("/");
+                    router.push("/app/");
                   }}
                   className={cn(
                     "pressable flex w-full items-center gap-3 rounded-xl p-1.5 pr-2.5 text-left",

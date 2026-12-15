@@ -37,7 +37,7 @@ export function TripEditor({ existing }: { existing?: Trip }) {
     const error = apply(result, existing ? "Viagem atualizada." : "Viagem criada.");
     if (error) return sheet.setError(error);
     sheet.close();
-    if (!existing) router.push("/");
+    if (!existing) router.push("/app/");
     window.scrollTo({ top: 0, behavior: "instant" });
   };
 

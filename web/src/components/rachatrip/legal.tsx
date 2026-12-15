@@ -37,8 +37,8 @@ export function PrivacyPage() {
       </p>
       <h2>O que guardamos</h2>
       <ul>
-        <li>Sem conta: tudo fica só no seu aparelho. Nada vai para o servidor.</li>
-        <li>Com conta ou link de viagem: o e-mail (quando há conta), as viagens, participantes, despesas, pagamentos e os comprovantes enviados.</li>
+        <li>Da sua conta: o e-mail e, das viagens compartilhadas, os participantes, despesas, pagamentos e comprovantes enviados.</li>
+        <li>Viagens que você ainda não compartilhou ficam só no seu aparelho. Nada delas vai para o servidor.</li>
         <li>Chave Pix e telefone ficam criptografados no banco (AES-256), e só quem participa da viagem consegue ler.</li>
         <li>A senha nunca é guardada: o serviço de login (Supabase Auth) guarda só um código (hash) que não dá para desfazer.</li>
       </ul>

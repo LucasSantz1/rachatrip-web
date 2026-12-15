@@ -127,8 +127,8 @@ class Device {
 }
 
 const owner: User = { id: "00000000-0000-4000-8000-0000000000a1", anon: false };
-const bruno: User = { id: "00000000-0000-4000-8000-0000000000b2", anon: true };
-const clara: User = { id: "00000000-0000-4000-8000-0000000000c3", anon: true };
+const bruno: User = { id: "00000000-0000-4000-8000-0000000000b2", anon: false };
+const clara: User = { id: "00000000-0000-4000-8000-0000000000c3", anon: false };
 
 test("two devices stay in sync, offline edits wait in the queue, and the server enforces roles", async (t) => {
   const db = await server();

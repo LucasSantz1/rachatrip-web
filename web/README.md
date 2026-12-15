@@ -34,7 +34,7 @@ npm run icons      # refaz os ícones PNG do PWA
 | `app.mjs` (exportação) | `src/lib/csv.ts`, com o mesmo layout: `;`, vírgula decimal e UTF-8 com BOM |
 | `app.mjs` (telas) | `src/app/*` e `src/components/rachatrip/*` |
 
-As quatro seções viraram rotas: `/` (visão geral), `/despesas/`, `/pessoas/` e `/acertos/`. Depois vieram `/fechamento/` (resumo final para imprimir, salvar em imagem ou mandar no grupo), `/entrar/` (abre o link pessoal ou o convite de administrador), `/conta/` (entrar, criar conta e esqueci a senha), `/conta/confirmar/` (volta dos links do e-mail e do Google), `/termos/`, `/privacidade/` e `/admin/` (painel do dono do sistema).
+`/` é a página de apresentação (landing), no estilo das páginas de produto da Apple, com prints reais do app em `public/landing/`. O app mora em `/app/` e só abre com conta: as quatro seções são `/app/` (visão geral), `/app/despesas/`, `/app/pessoas/` e `/app/acertos/`, mais `/app/fechamento/` (resumo final para imprimir, salvar em imagem ou mandar no grupo). Os endereços antigos (`/despesas/` etc.) redirecionam pelo `public/_redirects` e, sem internet, pelo service worker. Fora do app ficam `/entrar/` (abre o link pessoal ou o convite de administrador), `/conta/` (entrar, criar conta e esqueci a senha), `/conta/confirmar/` (volta dos links do e-mail e do Google), `/termos/`, `/privacidade/` e `/admin/` (painel do dono do sistema).
 
 ## Como a paridade foi conferida
 
@@ -75,7 +75,7 @@ A interface segue o Human Interface Guidelines da Apple:
 | Comprovantes guardados no aparelho até subir | `src/lib/files.ts` (IndexedDB) |
 | Service worker do PWA | `scripts/build-sw.mjs` e `scripts/sw-template.js` |
 
-**Papéis.** Quem cria e compartilha a viagem é o dono: precisa de conta (e-mail e senha, ou Google). Ele pode convidar outros administradores. Cada participante recebe um link só dele (`/entrar/#p.…`) e entra sem conta, como usuário anônimo do Supabase; se quiser, cria uma conta depois. O participante vê tudo, lança despesas do grupo, edita só o que ele lançou, cadastra a própria chave Pix e celular e registra pagamentos feitos ou recebidos por ele. O pagamento fica pendente até quem recebeu (ou um administrador) confirmar. Gerar um link novo desativa o anterior.
+**Papéis.** Quem cria e compartilha a viagem é o dono: precisa de conta (e-mail e senha, ou Google). Ele pode convidar outros administradores. Todo mundo precisa de conta: cada participante recebe um link só dele (`/entrar/#p.…`), cria a conta (ou entra na sua) e a viagem abre sozinha depois do login. O banco recusa sessões anônimas em tudo (link, leitura, cupom, avisos). O participante vê tudo, lança despesas do grupo, edita só o que ele lançou, cadastra a própria chave Pix e celular e registra pagamentos feitos ou recebidos por ele. O pagamento fica pendente até quem recebeu (ou um administrador) confirmar. Gerar um link novo desativa o anterior.
 
 **Sem internet.** Cada alteração entra numa fila no aparelho (`rachatrip.outbox.v1`). Quando a conexão volta, o app envia a fila e baixa o que os outros mudaram (o mais recente vence, por `edited_at`). O selo de nuvem na barra de cima mostra o estado. Toque nele para forçar a atualização. Alterações que o servidor recusar aparecem em Conta e sincronização.
 
@@ -83,6 +83,7 @@ A interface segue o Human Interface Guidelines da Apple:
 
 | Requisito | Como está |
 | --- | --- |
+| Acesso só com conta | O app (`/app/`) só abre com conta; sem ela, vai para `/conta/` e volta para a mesma tela depois do login. No banco, sessões anônimas não veem nem entram em nenhuma viagem (as funções das regras RLS as ignoram). Sem internet, a sessão guardada continua valendo até a rede voltar, para não perder a fila offline. |
 | Rotas da API com autenticação | Tabelas e funções fechadas para quem não entrou (`anon` sem permissão nenhuma; um teste confere). Edge Functions conferem o token: leitura de cupom só para membros de viagem; suporte só para o dono do sistema com segundo fator. |
 | Senhas criptografadas | O Supabase Auth guarda só o hash (bcrypt). O app nunca vê nem guarda a senha. Mínimo de 8 caracteres com letras e números. |
 | Limite de tentativas | Login, cadastro e "esqueci a senha": limites do Supabase Auth por IP e CAPTCHA (Cloudflare Turnstile) opcional; no aparelho, espera crescente depois de 5 senhas erradas. Links: 30 tentativas a cada 10 minutos por pessoa. Leitura de cupom: 20 por dia. |
@@ -104,7 +105,7 @@ A URL do Supabase e a chave pública ficam em `.env.production` e `.env.developm
 No painel do Supabase (Authentication):
 
 1. **Sign In / Providers → Email:** deixe "Confirm email" ligado. Em Password, exija 8 caracteres com letras e números.
-2. **Sign In / Providers:** ligue **Allow anonymous sign-ins** (links pessoais sem conta).
+2. **Sign In / Providers:** deixe **Allow anonymous sign-ins** desligado. O app não usa mais acesso sem conta (o banco recusa essas sessões de qualquer forma).
 3. **Sign In / Providers → Google** (opcional): cole o Client ID e o Client Secret criados no Google Cloud (OAuth, tipo "Aplicativo da Web", com a URL de retorno que o Supabase mostra). Depois ponha `NEXT_PUBLIC_GOOGLE_AUTH=1`.
 4. **URL Configuration:** Site URL com o endereço publicado; em Redirect URLs, `https://SEU-DOMINIO/conta/confirmar/` e `http://localhost:3000/conta/confirmar/`.
 5. **Emails → Templates** (recomendado, para o link funcionar em qualquer aparelho): em "Confirm signup", troque o link por `{{ .SiteURL }}/conta/confirmar/?token_hash={{ .TokenHash }}&type=signup`; em "Reset password", por `{{ .SiteURL }}/conta/confirmar/?token_hash={{ .TokenHash }}&type=recovery`.

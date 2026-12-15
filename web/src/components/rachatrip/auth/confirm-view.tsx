@@ -31,7 +31,7 @@ export function ConfirmView() {
     completeAuthRedirect(search, hash)
       .then((type) => {
         if (type === "recovery") return setStage({ kind: "password" });
-        if (type === "login") return router.replace(takeNext("/"));
+        if (type === "login") return router.replace(takeNext("/app/"));
         setStage({ kind: "done", type });
       })
       .catch((failure: Error) => setStage({ kind: "error", message: failure.message }));
@@ -66,7 +66,7 @@ export function ConfirmView() {
               </span>
               <h1 className="text-title1 font-bold tracking-tight">{stage.type === "email_change" ? "E-mail alterado" : "Conta confirmada"}</h1>
               <p className="text-callout text-label-2">Pronto. Agora você pode compartilhar viagens e abrir tudo em outro celular.</p>
-              <Button variant="tinted" size="lg" onClick={() => router.replace(takeNext("/"))}>
+              <Button variant="tinted" size="lg" onClick={() => router.replace(takeNext("/app/"))}>
                 Abrir o RachaTrip
               </Button>
             </div>
@@ -79,7 +79,7 @@ export function ConfirmView() {
               </span>
               <h1 className="text-title1 font-bold tracking-tight">Senha nova salva</h1>
               <p className="text-callout text-label-2">Use a senha nova da próxima vez que entrar.</p>
-              <Button variant="tinted" size="lg" onClick={() => router.replace("/")}>
+              <Button variant="tinted" size="lg" onClick={() => router.replace("/app/")}>
                 Abrir o RachaTrip
               </Button>
             </div>

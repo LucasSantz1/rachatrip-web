@@ -44,8 +44,8 @@ function useAddress() {
   );
   const next = useSyncExternalStore(
     nothingToListen,
-    () => safeNext(new URLSearchParams(window.location.search).get("voltar")),
-    () => "/",
+    () => safeNext(new URLSearchParams(window.location.search).get("voltar"), "/app/"),
+    () => "/app/",
   );
   return { mode, next };
 }
@@ -121,9 +121,9 @@ export function AuthView() {
   if (!cloud.enabled) {
     content = (
       <Notice>
-        A conta ainda não está ligada nesta instalação. Você pode usar tudo sem conta: as viagens ficam neste aparelho.{" "}
+        A conta ainda não está ligada nesta instalação, então o RachaTrip não pode ser aberto.{" "}
         <Link href="/" className="font-semibold text-tint-text underline underline-offset-2">
-          Abrir o RachaTrip
+          Voltar para o início
         </Link>
       </Notice>
     );
@@ -171,8 +171,10 @@ export function AuthView() {
           {mode === "esqueci"
             ? "Mandamos um link para você criar uma senha nova."
             : cloud.user?.isAnonymous
-              ? "Você entrou por um link. Com conta, as viagens dos links continuam com você e você pode criar as suas."
-              : "Com conta, você compartilha a viagem com um link para cada pessoa e abre tudo em outro celular."}
+              ? "O acesso sem conta acabou. Crie sua conta ou entre na sua para continuar."
+              : mode === "criar"
+                ? "É de graça. Com a conta, suas viagens ficam salvas e você abre tudo em qualquer celular."
+                : "Entre para abrir suas viagens e as que compartilharam com você."}
         </p>
 
         {done ? (
@@ -300,7 +302,7 @@ export function AuthView() {
             </button>
           )}
           <Link href="/" className="min-h-11 content-center text-subhead text-label-2 underline underline-offset-2">
-            Continuar sem conta
+            Conhecer o RachaTrip
           </Link>
         </nav>
       </div>

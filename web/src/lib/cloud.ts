@@ -33,7 +33,12 @@ const KEYS = {
   rejected: "rachatrip.rejected.v1",
   cursor: "rachatrip.cursor.v1",
   user: "rachatrip.cloud-user.v1",
+  /** Links guardados pela versão sem conta; agora só é apagado. */
   links: "rachatrip.links.v1",
+  /** Mesma chave do storageKey em supabase.ts. */
+  auth: "rachatrip.auth",
+  /** Link aberto antes de ter conta: abre sozinho depois do login. */
+  invite: "rachatrip.pending-invite.v1",
 };
 
 function read<T>(key: string, fallback: T): T {
@@ -110,8 +115,16 @@ export function startCloud() {
     setStatus({ authReady: true });
     return;
   }
-  supabase.auth.getSession().then(({ data }) => handleUser(data.session?.user ?? null));
-  supabase.auth.onAuthStateChange((_event, session) => {
+  supabase.auth.getSession().then(({ data, error }) => {
+    // Sem internet, um token vencido não renova e o Supabase devolve a sessão
+    // vazia, mas ela continua guardada no aparelho. A pessoa segue conectada
+    // (e as viagens e a fila ficam) até a rede voltar e o token renovar.
+    if (!data.session && error && isNetworkError(error)) return handleUser(storedUser());
+    return handleUser(data.session?.user ?? null);
+  });
+  supabase.auth.onAuthStateChange((event, session) => {
+    // A primeira leitura vem do getSession acima, que sabe lidar com a falta de rede.
+    if (event === "INITIAL_SESSION") return;
     // Evita chamar o Supabase dentro do próprio callback de autenticação.
     setTimeout(() => handleUser(session?.user ?? null), 0);
   });
@@ -124,6 +137,12 @@ export function startCloud() {
   interval = setInterval(() => {
     if (document.visibilityState === "visible") syncNow();
   }, 60_000);
+}
+
+/** Usuário da sessão guardada pelo Supabase neste aparelho (chave "rachatrip.auth"). */
+function storedUser() {
+  const session = read<{ user?: { id?: string; email?: string; is_anonymous?: boolean } } | null>(KEYS.auth, null);
+  return session?.user?.id ? (session.user as { id: string; email?: string; is_anonymous?: boolean }) : null;
 }
 
 export function stopCloudForTests() {
@@ -147,11 +166,13 @@ async function handleUser(raw: { id: string; email?: string; is_anonymous?: bool
       setStatus({ rejected: [] });
       saveQueue();
     }
+    // Com conta, quem entrou por um link continua na viagem pelo servidor:
+    // nenhum link fica guardado no aparelho para outra conta reaproveitar.
+    write(KEYS.links, null);
     write(KEYS.user, user?.id ?? null);
   }
   setStatus({ user, authReady: true });
   if (!user) return;
-  if (user.id !== previousId) await reclaimLinks();
   await syncNow({ full: user.id !== previousId });
 }
 
@@ -258,49 +279,36 @@ export async function signOut() {
 // Links e convites
 // ---------------------------------------------------------------------------
 
-const storedLinks = () => read<string[]>(KEYS.links, []);
-
-function rememberLink(code: string) {
-  const links = storedLinks().filter((item) => item.split(".")[1] !== code.split(".")[1]);
-  write(KEYS.links, [...links, code]);
+/** Guarda o link enquanto a pessoa cria a conta (o e-mail de confirmação pode abrir em outra aba). */
+export function rememberPendingInvite(code: string) {
+  write(KEYS.invite, { code, at: Date.now() });
 }
 
-async function reclaimLinks() {
-  const supabase = getSupabase();
-  if (!supabase) return;
-  for (const code of storedLinks()) {
-    if (code.startsWith("a.") && status.user?.isAnonymous) continue;
-    await supabase.rpc("claim_link", { p_code: code });
-  }
+export function forgetPendingInvite() {
+  write(KEYS.invite, null);
+}
+
+/** Link guardado nas últimas 24 horas, se houver. */
+export function pendingInvite(): string | null {
+  const saved = read<{ code?: string; at?: number } | null>(KEYS.invite, null);
+  if (!saved?.code || !saved.at || Date.now() - saved.at > 24 * 60 * 60 * 1000) return null;
+  return saved.code;
 }
 
 export function linkUrl(code: string) {
   return `${window.location.origin}/entrar/#${code}`;
 }
 
-/** Entra numa viagem com o código do link (p.… participante, a.… administrador). */
-export async function joinWithCode(code: string, captchaToken?: string): Promise<{ tripId: string; role: TripRole }> {
+/** Entra numa viagem com o código do link (p.… participante, a.… administrador). Exige conta. */
+export async function joinWithCode(code: string): Promise<{ tripId: string; role: TripRole }> {
   const supabase = requireSupabase();
   if (!navigator.onLine) throw new Error("Conecte-se à internet para entrar na viagem pela primeira vez.");
-  let { data: session } = await supabase.auth.getSession();
-  if (!session.session) {
-    if (code.startsWith("a.")) throw new Error("Entre com seu e-mail para aceitar o convite de administrador.");
-    const { error } = await supabase.auth.signInAnonymously({ options: { captchaToken } });
-    if (error) {
-      throw new Error(
-        /anonymous/i.test(error.message)
-          ? "O acesso por link ainda não foi ativado no Supabase (Allow anonymous sign-ins)."
-          : friendlyError(error),
-      );
-    }
-    ({ data: session } = await supabase.auth.getSession());
-    await handleUser(session.session?.user ?? null);
-  }
+  if (!status.user || status.user.isAnonymous) throw new Error("Entre na sua conta para abrir o link.");
   const { data, error } = await supabase.rpc("claim_link", { p_code: code });
   if (error) throw new Error(friendlyError(error));
   const claim = (data as { trip_id: string; role: TripRole }[] | null)?.[0];
   if (!claim) throw new Error("Este link não vale mais. Peça um novo a quem organizou a viagem.");
-  rememberLink(code);
+  forgetPendingInvite();
   await syncNow({ full: true });
   const state = getState();
   commit({ ...state, activeId: claim.trip_id }, { fromServer: true });

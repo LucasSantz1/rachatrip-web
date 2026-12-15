@@ -86,7 +86,7 @@ export function AdminView() {
                 <>
                   <Notice tone={error ? "error" : "info"}>{error ?? "Esta conta não tem acesso ao painel."}</Notice>
                   <Button asChild variant="secondary">
-                    <Link href="/">Voltar para o app</Link>
+                    <Link href="/app/">Voltar para o app</Link>
                   </Button>
                 </>
               )}

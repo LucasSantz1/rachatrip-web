@@ -2,7 +2,6 @@ import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import { Toaster } from "@/components/ui/sonner";
 import { RachaTripProvider } from "@/components/rachatrip/provider";
-import { AppShell } from "@/components/rachatrip/app-shell";
 import "./globals.css";
 
 // Em aparelhos Apple a pilha de fontes usa a SF Pro do sistema. Nos demais
@@ -18,8 +17,8 @@ const inter = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "RachaTrip",
-  description: "Organize as despesas da viagem, divida os gastos e acerte as contas.",
+  title: "RachaTrip — divida a viagem, não a amizade",
+  description: "Lance as despesas da viagem, veja quem deve para quem e acerte tudo no Pix. Funciona até sem internet.",
   appleWebApp: { capable: true, title: "RachaTrip", statusBarStyle: "black-translucent" },
   icons: { apple: "/apple-touch-icon.png" },
 };
@@ -44,9 +43,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         >
           Ir para o conteúdo
         </a>
-        <RachaTripProvider>
-          <AppShell>{children}</AppShell>
-        </RachaTripProvider>
+        <RachaTripProvider>{children}</RachaTripProvider>
         <Toaster />
         <noscript>Ative o JavaScript para usar o RachaTrip.</noscript>
       </body>

@@ -56,8 +56,7 @@ export function AccountSheet() {
         <>
           {user?.isAnonymous && (
             <p className="rounded-xl bg-fill-4 px-4 py-3 text-subhead text-label-2">
-              Você entrou por um link pessoal, sem conta. Entre com seu e-mail para criar e compartilhar suas próprias viagens. As viagens dos links
-              continuam com você.
+              O acesso sem conta acabou. Entre ou crie sua conta para continuar nas viagens.
             </p>
           )}
           <LoginPrompt

@@ -15,10 +15,12 @@ interface User {
 }
 
 const owner: User = { id: "00000000-0000-4000-8000-000000000001", anon: false };
-const bruno: User = { id: "00000000-0000-4000-8000-000000000002", anon: true };
-const clara: User = { id: "00000000-0000-4000-8000-000000000003", anon: true };
+const bruno: User = { id: "00000000-0000-4000-8000-000000000002", anon: false };
+const clara: User = { id: "00000000-0000-4000-8000-000000000003", anon: false };
 const outsider: User = { id: "00000000-0000-4000-8000-000000000004", anon: false };
 const coadmin: User = { id: "00000000-0000-4000-8000-000000000005", anon: false };
+/** Sessão anônima (sem conta): não pode mais entrar em nada. */
+const ghost: User = { id: "00000000-0000-4000-8000-000000000006", anon: true };
 
 const TRIP = "10000000-0000-4000-8000-000000000001";
 const ANA = "20000000-0000-4000-8000-000000000001";
@@ -32,7 +34,7 @@ async function setup() {
   for (const file of readdirSync(migrationsDir).filter((name) => name.endsWith(".sql")).sort()) {
     await db.exec(readFileSync(new URL(file, migrationsDir), "utf8"));
   }
-  for (const user of [owner, bruno, clara, outsider, coadmin]) {
+  for (const user of [owner, bruno, clara, outsider, coadmin, ghost]) {
     await db.query("insert into auth.users (id, email, is_anonymous) values ($1, $2, $3)", [
       user.id,
       user.anon ? null : `${user.id.slice(-1)}@exemplo.com`,
@@ -64,6 +66,7 @@ test("roles, personal links and row level security", async (t) => {
   const asClara = as(db, clara);
   const asOutsider = as(db, outsider);
   const asCoadmin = as(db, coadmin);
+  const asGhost = as(db, ghost);
 
   await t.test("a permanent account creates a trip and becomes its owner", async () => {
     await asOwner("insert into trips (id, name, created_by) values ($1, 'Florianópolis', $2)", [TRIP, owner.id]);
@@ -82,8 +85,8 @@ test("roles, personal links and row level security", async (t) => {
     );
   });
 
-  await t.test("anonymous users cannot create trips and outsiders see nothing", async () => {
-    await assert.rejects(asBruno("insert into trips (name, created_by) values ('X', $1)", [bruno.id]));
+  await t.test("anonymous sessions cannot create trips and outsiders see nothing", async () => {
+    await assert.rejects(asGhost("insert into trips (name, created_by) values ('X', $1)", [ghost.id]));
     assert.equal((await asOutsider("select * from trips")).length, 0);
     assert.equal((await asOutsider("select * from expenses")).length, 0);
     await assert.rejects(
@@ -97,9 +100,10 @@ test("roles, personal links and row level security", async (t) => {
   });
 
   let brunoCode = "";
-  await t.test("the personal link lets an anonymous device in as that participant", async () => {
+  await t.test("the personal link lets a signed-in friend in as that participant", async () => {
     [{ code: brunoCode }] = await asOwner<{ code: string }>("select participant_link_code($1) as code", [BRUNO]);
     assert.match(brunoCode, /^p\.[0-9a-f-]{36}\.[A-Za-z0-9_-]{32}$/);
+    await assert.rejects(asGhost("select * from claim_link($1)", [brunoCode]), /Crie uma conta/, "no account, no trip");
     assert.equal((await asBruno("select * from claim_link($1)", [brunoCode.slice(0, -1) + "x"])).length, 0, "a wrong link opens nothing");
     const [claim] = await asBruno<{ role: string; participant_id: string }>("select * from claim_link($1)", [brunoCode]);
     assert.equal(claim.role, "participant");
@@ -198,7 +202,7 @@ test("roles, personal links and row level security", async (t) => {
 
   await t.test("admin invites need a permanent account", async () => {
     const [{ code }] = await asOwner<{ code: string }>("select admin_invite_code($1) as code", [TRIP]);
-    await assert.rejects(asClara("select * from claim_link($1)", [code]));
+    await assert.rejects(asGhost("select * from claim_link($1)", [code]));
     const [claim] = await asCoadmin<{ role: string }>("select * from claim_link($1)", [code]);
     assert.equal(claim.role, "admin");
     await asCoadmin("insert into participants (trip_id, name, sort_key) values ($1, 'Diego Rocha', 5)", [TRIP]);
@@ -230,6 +234,19 @@ test("roles, personal links and row level security", async (t) => {
     await asOwner("select rotate_participant_link($1)", [BRUNO]);
     assert.equal((await asBruno("select * from trips")).length, 0);
     assert.equal((await asBruno("select * from claim_link($1)", [brunoCode])).length, 0);
+  });
+
+  await t.test("an anonymous session sees nothing, even with an old membership", async () => {
+    await db.query("insert into trip_members (trip_id, user_id, role, participant_id) values ($1, $2, 'participant', $3)", [TRIP, ghost.id, CLARA]);
+    assert.equal((await asGhost("select * from trips")).length, 0);
+    assert.equal((await asGhost("select * from expenses")).length, 0);
+    assert.equal((await asGhost("select * from participants")).length, 0);
+    const [{ pull_changes: view }] = await asGhost<{ pull_changes: Record<string, unknown[]> }>("select pull_changes(null)");
+    assert.equal(view.memberships.length, 0);
+    assert.equal(view.trips.length, 0);
+    await assert.rejects(asGhost("select consume_ai_quota()"));
+    await assert.rejects(asGhost("select save_push_subscription('https://push.example/x', 'k', 'a')"));
+    await db.query("delete from trip_members where user_id = $1", [ghost.id]);
   });
 
   await t.test("the activity log records who did what", async () => {

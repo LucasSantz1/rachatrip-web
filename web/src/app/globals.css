@@ -423,3 +423,159 @@
     animation: none !important;
   }
 }
+
+/* ---------------------------------------------------------------------------
+ * Landing (/): página de produto no estilo Apple. Fundo preto, títulos
+ * enormes e o app de verdade em destaque. O verde de destaque é só do botão
+ * principal; vermelho e verde de dívida e crédito só dentro do diagrama.
+ * ------------------------------------------------------------------------- */
+body:has(.landing) { background: #000; }
+
+.landing {
+  --landing-ease: cubic-bezier(0.2, 0, 0, 1);
+  --landing-gray: #a1a1a6;
+  --landing-gray-2: #86868b;
+  --landing-green: #30d158;
+  --landing-green-text: #4bd78b;
+  --knot-debt: #ff6165;
+  --knot-pix: #30d158;
+  color-scheme: dark;
+  background: #000;
+  color: #f5f5f7;
+  font-family: "SF Pro Display", -apple-system, BlinkMacSystemFont, var(--font-inter), "Segoe UI", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  font-feature-settings: "ss01" 0;
+}
+.landing :focus-visible { outline: 3px solid rgb(48 209 88 / 0.7); outline-offset: 3px; }
+.landing ::selection { background: rgb(48 209 88 / 0.35); }
+.landing-section { scroll-margin-top: 3.5rem; }
+
+.landing-nav {
+  background: rgb(0 0 0 / 0.72);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+  box-shadow: inset 0 -1px 0 rgb(255 255 255 / 0.08);
+}
+
+.landing-cta {
+  background: var(--landing-green);
+  color: #03210f;
+  transition: background-color 150ms ease, transform 150ms ease;
+}
+.landing-cta:hover { background: #45dd6b; }
+.landing-cta:active { transform: scale(0.97); }
+.landing-link { color: var(--landing-green-text); text-underline-offset: 3px; }
+.landing-link:hover { text-decoration: underline; }
+
+.landing-eyebrow { font-size: clamp(1.0625rem, 1.6vw, 1.3125rem); font-weight: 600; letter-spacing: -0.01em; color: var(--landing-green-text); }
+.landing-h1 { font-size: clamp(2.5rem, 10.5vw, 6.5rem); line-height: 0.98; font-weight: 700; letter-spacing: -0.048em; text-wrap: balance; color: #f5f5f7; }
+.landing-h2 { font-size: clamp(2.5rem, 6.6vw, 5.25rem); line-height: 1; font-weight: 700; letter-spacing: -0.042em; text-wrap: balance; color: #f5f5f7; }
+.landing-h3 { font-size: clamp(1.5rem, 2.3vw, 1.875rem); line-height: 1.1; font-weight: 700; letter-spacing: -0.026em; text-wrap: balance; color: #f5f5f7; }
+.landing-lead { font-size: clamp(1.1875rem, 2vw, 1.5rem); line-height: 1.38; letter-spacing: -0.012em; text-wrap: pretty; color: var(--landing-gray); }
+
+/* Moldura de iPhone (titânio escuro). */
+.landing-phone {
+  border-radius: 13.6% / 6.3%;
+  background: linear-gradient(150deg, #55555b, #1d1d20 32%, #2a2a2e 68%, #111113);
+  box-shadow:
+    inset 0 0 0 1.5px rgb(255 255 255 / 0.16),
+    inset 0 0 0 5px #0b0b0c,
+    0 60px 110px -30px rgb(0 0 0 / 0.95);
+}
+
+/* Hero: três celulares em leque, com luz verde por trás do central. */
+.landing-stage { -webkit-mask-image: linear-gradient(#000 60%, transparent 97%); mask-image: linear-gradient(#000 60%, transparent 97%); }
+.landing-glow { background: radial-gradient(closest-side, rgb(48 209 88 / 0.32), rgb(48 209 88 / 0.08) 60%, transparent); filter: blur(30px); }
+.landing-phone-center { z-index: 2; animation: landing-rise 1.2s var(--landing-ease) 0.35s both; }
+.landing-phone-side { z-index: 1; filter: brightness(0.72); animation: landing-rise 1.3s var(--landing-ease) 0.6s both; }
+.landing-phone-left { translate: calc(-50% - min(37vw, 12.5rem)) 0; rotate: -8deg; }
+.landing-phone-right { translate: calc(-50% + min(37vw, 12.5rem)) 0; rotate: 8deg; }
+.landing-rise { animation: landing-rise 1s var(--landing-ease) both; }
+@keyframes landing-rise { from { opacity: 0; transform: translateY(32px); } }
+
+/* Aparece ao rolar (só com JavaScript; sem ele, tudo fica visível). */
+[data-motion="on"] .landing [data-reveal] { transition: opacity 0.9s var(--landing-ease), transform 0.9s var(--landing-ease); }
+[data-motion="on"] .landing [data-reveal]:not([data-shown]) { opacity: 0; transform: translateY(40px); }
+
+/* Recursos */
+.landing-tile { background: #141416; border-radius: 1.75rem; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.06); }
+.landing-tile-text { font-size: 1.0625rem; line-height: 1.4; text-wrap: pretty; color: var(--landing-gray); }
+.landing-icon { width: 2.5rem; height: 2.5rem; color: var(--landing-green-text); }
+.landing-tile-phone { filter: drop-shadow(0 -10px 40px rgb(48 209 88 / 0.12)); }
+@media (min-width: 768px) { .landing-tile.md\:row-span-2 { min-height: 41rem; } }
+.landing-bubble {
+  width: fit-content;
+  max-width: 17rem;
+  border-radius: 1.1rem 1.1rem 1.1rem 0.35rem;
+  background: #26262a;
+  padding: 0.7rem 0.9rem;
+  font-size: 0.9375rem;
+  line-height: 1.35;
+  color: #f5f5f7;
+}
+.landing-receipt {
+  position: relative;
+  display: grid;
+  gap: 0.55rem;
+  width: min(100%, 15rem);
+  overflow: hidden;
+  border-radius: 0.6rem;
+  background: #f4f2ec;
+  padding: 1rem 1rem 0.9rem;
+}
+.landing-receipt-line { display: block; height: 0.5rem; border-radius: 99px; background: rgb(0 0 0 / 0.14); }
+.landing-scan {
+  position: absolute;
+  inset-inline: 0;
+  top: 8%;
+  height: 2px;
+  background: var(--landing-green);
+  box-shadow: 0 0 14px 3px rgb(48 209 88 / 0.65);
+  animation: landing-scan 2.4s ease-in-out infinite alternate;
+}
+@keyframes landing-scan { to { top: 88%; } }
+.landing-budget { background: linear-gradient(90deg, #ffcc4d, #ff9f0a); }
+
+/* Segurança e chamada final */
+.landing-lock {
+  background: linear-gradient(160deg, #2fb36f, #127a4b 70%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35), 0 24px 70px -12px rgb(48 209 88 / 0.5);
+}
+.landing-final::before {
+  content: "";
+  position: absolute;
+  inset: auto -20% -55% -20%;
+  height: 90%;
+  background: radial-gradient(closest-side, rgb(48 209 88 / 0.22), transparent);
+  pointer-events: none;
+}
+.landing-step-phone { transition: opacity 0.6s ease; }
+
+/* O nó de dívidas que vira três Pix. */
+.knot svg { overflow: visible; font-family: inherit; }
+.knot-debt {
+  stroke: var(--knot-debt);
+  stroke-opacity: 0.8;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 0.8s var(--landing-ease) var(--d, 0ms), opacity 0.6s ease var(--d, 0ms);
+}
+.knot-pix {
+  stroke: var(--knot-pix);
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  opacity: 0;
+  transition: stroke-dashoffset 1s var(--landing-ease) var(--d, 0ms), opacity 0.2s ease var(--d, 0ms);
+}
+.knot-amount { opacity: 0; transition: opacity 0.5s ease var(--d, 0ms); }
+.knot-ring { opacity: 0; transition: opacity 0.6s ease; }
+.knot[data-state="solved"] .knot-debt { stroke-dashoffset: -1; opacity: 0; }
+.knot[data-state="solved"] .knot-pix { stroke-dashoffset: 0; opacity: 1; }
+.knot[data-state="solved"] .knot-amount { opacity: 1; }
+.knot[data-state="solved"] .knot-ring { opacity: 0.55; transition-delay: 1.5s; }
+.knot[data-state="knot"] :is(.knot-pix, .knot-amount, .knot-ring) { transition-delay: 0ms; }
+
+@media (prefers-reduced-motion: reduce) {
+  .landing *, .landing *::before, .landing *::after { animation: none !important; transition-duration: 0.01ms !important; transition-delay: 0ms !important; }
+  [data-motion="on"] .landing [data-reveal]:not([data-shown]) { opacity: 1; transform: none; }
+}

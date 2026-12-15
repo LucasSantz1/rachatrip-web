@@ -22,7 +22,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 }
 
 /** Tela inicial exibida no HTML estático até o localStorage ser lido. */
-function LaunchScreen() {
+export function LaunchScreen() {
   return (
     <div className="grid min-h-dvh place-items-center" aria-busy="true" aria-label="Carregando o RachaTrip">
       <div className="flex animate-pop items-center gap-3 opacity-90">
@@ -37,9 +37,6 @@ function ReadyShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const section = sectionFor(pathname);
   const { trip } = useRachaTrip();
-
-  // Telas que aparecem sozinhas, sem menu: link pessoal, conta, termos e painel.
-  if (/^\/(entrar|conta|termos|privacidade|admin)(\/|$)/.test(pathname ?? "")) return <>{children}</>;
 
   return (
     <>

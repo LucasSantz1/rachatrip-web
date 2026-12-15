@@ -9,7 +9,7 @@ export default function manifest(): MetadataRoute.Manifest {
     short_name: "RachaTrip",
     description: "Divida as despesas da viagem e acerte as contas com o grupo, mesmo sem internet.",
     lang: "pt-BR",
-    start_url: "/",
+    start_url: "/app/",
     scope: "/",
     display: "standalone",
     orientation: "portrait",
@@ -22,8 +22,8 @@ export default function manifest(): MetadataRoute.Manifest {
       { src: "/icon-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
     shortcuts: [
-      { name: "Nova despesa", url: "/despesas/?nova=1", icons: [{ src: "/icon-192.png", sizes: "192x192" }] },
-      { name: "Acerto de contas", url: "/acertos/", icons: [{ src: "/icon-192.png", sizes: "192x192" }] },
+      { name: "Nova despesa", url: "/app/despesas/?nova=1", icons: [{ src: "/icon-192.png", sizes: "192x192" }] },
+      { name: "Acerto de contas", url: "/app/acertos/", icons: [{ src: "/icon-192.png", sizes: "192x192" }] },
     ],
   };
 }

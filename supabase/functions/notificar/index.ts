@@ -64,12 +64,12 @@ function message(item: Item) {
   const p = item.payload;
   const trip = String(p.trip ?? "Viagem");
   if (item.kind === "expense") {
-    return { title: trip, body: `${first(p.actor as string)} lançou ${p.description} (${brl(Number(p.cents))}).`, url: "/despesas/", topic: "expenses" };
+    return { title: trip, body: `${first(p.actor as string)} lançou ${p.description} (${brl(Number(p.cents))}).`, url: "/app/despesas/", topic: "expenses" };
   }
   if (item.kind === "payment_pending") {
-    return { title: trip, body: `${first(p.from as string)} registrou ${brl(Number(p.cents))} para você. Confirme se recebeu.`, url: "/acertos/", topic: "payments" };
+    return { title: trip, body: `${first(p.from as string)} registrou ${brl(Number(p.cents))} para você. Confirme se recebeu.`, url: "/app/acertos/", topic: "payments" };
   }
-  return { title: trip, body: `${first(p.to as string)} confirmou o seu pagamento de ${brl(Number(p.cents))}.`, url: "/acertos/", topic: "payments" };
+  return { title: trip, body: `${first(p.to as string)} confirmou o seu pagamento de ${brl(Number(p.cents))}.`, url: "/app/acertos/", topic: "payments" };
 }
 
 async function flush(secret: string) {
@@ -121,7 +121,7 @@ Deno.serve(async (request) => {
         auth: { persistSession: false },
       });
       const { data: user } = await asUser.auth.getUser();
-      if (!user?.user) return reply({ error: "Entre para receber avisos." }, 401);
+      if (!user?.user || user.user.is_anonymous) return reply({ error: "Entre na sua conta para receber avisos." }, 401);
       const vapid = await keys(secret);
       return reply({ publicKey: vapid.public });
     }

@@ -6,12 +6,13 @@
 // Quem guarda a senha é o Supabase Auth, só como hash (bcrypt); o app nunca
 // a armazena. As tentativas de login têm limite no servidor (Supabase Auth) e,
 // se o CAPTCHA estiver ligado, o Cloudflare Turnstile barra robôs.
+import { GOOGLE_AUTH } from "./site.ts";
 import { getSupabase } from "./supabase.ts";
 
 const NEXT_KEY = "rachatrip.auth-next";
 const FAILS_KEY = "rachatrip.auth-fails";
 
-export const googleEnabled = process.env.NEXT_PUBLIC_GOOGLE_AUTH === "1";
+export const googleEnabled = GOOGLE_AUTH;
 export const turnstileSiteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? "";
 
 interface AuthErrorLike {

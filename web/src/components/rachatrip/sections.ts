@@ -13,13 +13,13 @@ export interface Section {
 }
 
 export const sections: Section[] = [
-  { key: "overview", href: "/", label: "Visão geral", short: "Resumo", icon: LayoutGrid },
-  { key: "expenses", href: "/despesas/", label: "Despesas", short: "Despesas", icon: ReceiptText },
-  { key: "people", href: "/pessoas/", label: "Participantes", short: "Pessoas", icon: UsersRound },
-  { key: "settlement", href: "/acertos/", label: "Acerto de contas", short: "Acertos", icon: ArrowLeftRight },
+  { key: "overview", href: "/app/", label: "Visão geral", short: "Resumo", icon: LayoutGrid },
+  { key: "expenses", href: "/app/despesas/", label: "Despesas", short: "Despesas", icon: ReceiptText },
+  { key: "people", href: "/app/pessoas/", label: "Participantes", short: "Pessoas", icon: UsersRound },
+  { key: "settlement", href: "/app/acertos/", label: "Acerto de contas", short: "Acertos", icon: ArrowLeftRight },
 ];
 
 export function sectionFor(pathname: string | null): Section {
-  const path = (pathname ?? "/").replace(/\/+$/, "") || "/";
-  return sections.find((section) => (section.href.replace(/\/+$/, "") || "/") === path) ?? sections[0];
+  const path = (pathname ?? "/app/").replace(/\/+$/, "");
+  return sections.find((section) => section.href.replace(/\/+$/, "") === path) ?? sections[0];
 }

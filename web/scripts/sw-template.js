@@ -32,10 +32,15 @@ self.addEventListener("message", (event) => {
 
 const PAGES = new Set(PRECACHE.filter((url) => url.endsWith("/")));
 
-/** "/despesas" → "/despesas/"; páginas desconhecidas caem na visão geral. */
+/**
+ * "/app/despesas" → "/app/despesas/". Endereços antigos ("/despesas/") vão
+ * para o mesmo lugar dentro de /app/; o resto do app cai na visão geral.
+ */
 function pageFor(url) {
   const pathname = url.pathname.endsWith("/") ? url.pathname : `${url.pathname}/`;
-  return PAGES.has(pathname) ? pathname : "/";
+  if (PAGES.has(pathname)) return pathname;
+  if (PAGES.has(`/app${pathname}`)) return `/app${pathname}`;
+  return pathname.startsWith("/app/") ? "/app/" : "/";
 }
 
 async function fromCache(request, options) {
@@ -112,14 +117,14 @@ self.addEventListener("push", (event) => {
       icon: "/icon-192.png",
       badge: "/icon-192.png",
       tag: data.tag,
-      data: { url: typeof data.url === "string" && data.url.startsWith("/") ? data.url : "/" },
+      data: { url: typeof data.url === "string" && data.url.startsWith("/") ? data.url : "/app/" },
     }),
   );
 });
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const url = (event.notification.data && event.notification.data.url) || "/";
+  const url = (event.notification.data && event.notification.data.url) || "/app/";
   event.waitUntil(
     (async () => {
       const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });

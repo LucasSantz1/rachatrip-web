@@ -61,7 +61,7 @@ export function ClosingView() {
     <article className="mx-auto max-w-3xl pt-2 print:max-w-none print:pt-0">
       <div className="mb-4 flex flex-wrap items-center gap-2 print:hidden">
         <Button asChild variant="glass" size="sm">
-          <Link href="/acertos/">
+          <Link href="/app/acertos/">
             <ArrowLeft />
             Acertos
           </Link>

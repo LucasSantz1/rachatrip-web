@@ -52,19 +52,19 @@ export function OverviewView() {
             <span className="text-footnote text-label-2">Nenhum gasto ainda</span>
           )}
         </Widget>
-        <Widget icon={UsersRound} tone="var(--sys-blue)" label="Participantes" value={trip.participants.length} href="/pessoas/">
+        <Widget icon={UsersRound} tone="var(--sys-blue)" label="Participantes" value={trip.participants.length} href="/app/pessoas/">
           {trip.participants.length ? (
             <AvatarStack people={trip.participants} size="xs" max={5} />
           ) : (
             <span className="text-footnote text-label-2">Adicione quem vai</span>
           )}
         </Widget>
-        <Widget icon={ReceiptText} tone="var(--sys-orange)" label="Despesas" value={trip.expenses.length} href="/despesas/">
+        <Widget icon={ReceiptText} tone="var(--sys-orange)" label="Despesas" value={trip.expenses.length} href="/app/despesas/">
           <span className="text-footnote text-label-2">
             {lastExpense ? `Última em ${eventDate(lastExpense.date)}` : days ? `Viagem de ${plural(days, "dia")}` : "Lance o primeiro gasto"}
           </span>
         </Widget>
-        <Widget icon={ArrowLeftRight} tone="var(--sys-indigo)" label="Transferências" value={transferCount} href="/acertos/">
+        <Widget icon={ArrowLeftRight} tone="var(--sys-indigo)" label="Transferências" value={transferCount} href="/app/acertos/">
           <span className="text-footnote text-label-2">para zerar as contas</span>
         </Widget>
       </section>
@@ -77,7 +77,7 @@ export function OverviewView() {
             </h2>
             {trip.expenses.length > 0 && (
               <Button asChild variant="plain" size="sm" className="-mr-2">
-                <Link href="/despesas/">
+                <Link href="/app/despesas/">
                   {trip.expenses.length > RECENT ? `Ver todas (${trip.expenses.length})` : "Buscar e filtrar"}
                   <ChevronRight />
                 </Link>
@@ -132,7 +132,7 @@ export function OverviewView() {
             action={
               settlement.status === "ready" && settlement.transfers.length > 0 ? (
                 <Button asChild variant="plain" size="sm" className="-mr-2">
-                  <Link href="/acertos/">
+                  <Link href="/app/acertos/">
                     Ver diagrama
                     <ChevronRight />
                   </Link>
@@ -209,7 +209,7 @@ function Hero() {
         </div>
         {trip.participants.length > 0 && (
           <Link
-            href="/pessoas/"
+            href="/app/pessoas/"
             className="glass-clear pressable hidden h-11 items-center gap-2.5 rounded-full pr-4 pl-1.5 text-subhead font-semibold sm:inline-flex"
           >
             <AvatarStack people={trip.participants} size="sm" className="[&>span]:ring-white/40" />

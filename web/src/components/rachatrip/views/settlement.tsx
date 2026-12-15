@@ -168,7 +168,7 @@ export function SettlementView() {
         </div>
 
         <div className="grid min-w-0 gap-8 lg:gap-6">
-        <Link href="/fechamento/" className="pressable surface group flex items-center gap-3.5 rounded-2xl p-4">
+        <Link href="/app/fechamento/" className="pressable surface group flex items-center gap-3.5 rounded-2xl p-4">
           <span className="grid size-11 shrink-0 place-items-center rounded-[0.8rem] bg-tint-soft text-tint-text">
             <FileText className="size-5" />
           </span>

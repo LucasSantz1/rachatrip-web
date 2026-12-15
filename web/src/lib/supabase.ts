@@ -39,7 +39,7 @@ export function isNetworkError(error: ErrorLike | null | undefined) {
   if (typeof navigator !== "undefined" && !navigator.onLine) return true;
   const message = `${error.name ?? ""} ${error.message ?? ""}`;
   return (
-    /failed to fetch|networkerror|network request failed|load failed|fetch failed|timeout|aborted/i.test(message) ||
+    /RetryableFetch|failed to fetch|networkerror|network request failed|load failed|fetch failed|timeout|aborted/i.test(message) ||
     error.code === "PGRST301" ||
     Number(error.status ?? error.statusCode) >= 500 ||
     Number(error.status ?? error.statusCode) === 0

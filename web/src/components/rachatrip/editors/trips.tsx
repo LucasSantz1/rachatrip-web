@@ -41,7 +41,7 @@ export function TripsSheet() {
                     aria-pressed={active}
                     onClick={() => {
                       apply({ state: selectTrip(state, item.id) });
-                      router.push("/");
+                      router.push("/app/");
                       change(false);
                     }}
                     className={cn("pressable surface flex w-full items-center gap-3 rounded-2xl p-2 pr-4 text-left", active && "shadow-[0_0_0_2px_var(--tint)]")}
