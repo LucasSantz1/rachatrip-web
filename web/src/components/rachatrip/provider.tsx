@@ -24,6 +24,7 @@ export type Editor =
   | { kind: "share" }
   | { kind: "account" }
   | { kind: "history" }
+  | { kind: "reminders" }
   | { kind: "trips" };
 
 interface RachaTripValue {

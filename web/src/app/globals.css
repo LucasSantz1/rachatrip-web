@@ -407,3 +407,19 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* Entrar ↔ criar conta (/conta): o cartão e o desenho trocam de lado deslizando. */
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-group(.trocar-lado) {
+  animation-duration: 560ms;
+  animation-timing-function: var(--spring-soft);
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}

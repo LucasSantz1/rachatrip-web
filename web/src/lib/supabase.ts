@@ -18,7 +18,9 @@ let client: SupabaseClient | null = null;
 export function getSupabase(): SupabaseClient | null {
   if (!cloudEnabled || typeof window === "undefined") return null;
   client ??= createClient(url!, key!, {
-    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: "rachatrip.auth" },
+    // PKCE: o login com Google volta com ?code= e só vale neste navegador.
+    // detectSessionInUrl desligado: /conta/confirmar/ trata o retorno à mão.
+    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, flowType: "pkce", storageKey: "rachatrip.auth" },
   });
   return client;
 }

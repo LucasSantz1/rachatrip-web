@@ -34,7 +34,9 @@ export function participantToRow(tripId: string, person: Participant, index: num
     name: person.name,
     color: person.color,
     kind: person.kind ?? "person",
-    pix_key: orNull(person.pixKey),
+    // Vazio apaga; o banco criptografa e nunca guarda o texto.
+    pix_key: person.pixKey ?? "",
+    phone: person.phone ?? "",
     sort_key: person.sortKey ?? index,
     edited_at: iso(editedAt ?? person.editedAt),
     deleted_at: null,
@@ -120,6 +122,7 @@ export function participantFromRow(row: Row): Participant {
     color: Number(row.color ?? 0),
     kind: row.kind === "fund" ? "fund" : "person",
     pixKey: str(row.pix_key),
+    phone: str(row.phone),
     sortKey: num(row.sort_key),
     editedAt: str(row.edited_at),
   };

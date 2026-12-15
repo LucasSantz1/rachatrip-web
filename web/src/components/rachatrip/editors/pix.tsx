@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { brl, firstName } from "@/lib/format";
 import { normalizePixKey, pixKeyLabel, pixPayload } from "@/lib/pix";
+import { reminderText, whatsappUrl } from "@/lib/reminder";
 import { setPixKey } from "@/lib/trip-actions";
 import { useRachaTrip } from "../provider";
 import { Field, groupInputClass, Sheet } from "../sheet";
@@ -36,7 +37,7 @@ export function PixSheet({ fromId, toId, cents }: { fromId: string; toId: string
 
   if (!from || !to) return null;
   const key = to.pixKey ? normalizePixKey(to.pixKey) : null;
-  const reminder = `Oi, ${firstName(from.name)}! Pelo RachaTrip, falta acertar ${brl(cents)} da viagem “${trip.name}” comigo.${payload ? `\n\nPix copia e cola:\n${payload}` : ""}`;
+  const reminder = whatsappUrl(reminderText({ tripName: trip.name, from, to, cents }), from.phone);
 
   return (
     <Sheet
@@ -86,7 +87,7 @@ export function PixSheet({ fromId, toId, cents }: { fromId: string; toId: string
               Já paguei: registrar
             </Button>
             <Button asChild variant="secondary">
-              <a href={`https://wa.me/?text=${encodeURIComponent(reminder)}`} target="_blank" rel="noreferrer">
+              <a href={reminder} target="_blank" rel="noreferrer">
                 <MessageCircle />
                 Lembrar pelo WhatsApp
               </a>

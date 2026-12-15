@@ -1,8 +1,10 @@
 "use client";
 
-import { ArrowLeft, Download, Printer, Share } from "lucide-react";
+import { ArrowLeft, Download, ImageDown, Printer, Share } from "lucide-react";
 import Link from "next/link";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { closingImage, shareOrDownload } from "@/lib/closing-image";
 import { categories } from "@/lib/demo";
 import { brl, plural, shortNames, signed, tripDates, tripLengthInDays } from "@/lib/format";
 import { normalizePixKey, pixKeyLabel } from "@/lib/pix";
@@ -72,6 +74,22 @@ export function ClosingView() {
           <Button variant="glass" size="sm" onClick={share}>
             <Share />
             Mandar no grupo
+          </Button>
+          <Button
+            variant="glass"
+            size="sm"
+            onClick={async () => {
+              try {
+                const file = await closingImage(trip, report, transfers, headcount);
+                const result = await shareOrDownload(file, `Fechamento · ${trip.name}`);
+                if (result === "downloaded") toast.success("Imagem salva.");
+              } catch (failure) {
+                toast.error((failure as Error).message);
+              }
+            }}
+          >
+            <ImageDown />
+            Imagem
           </Button>
           <Button size="sm" onClick={() => window.print()}>
             <Printer />

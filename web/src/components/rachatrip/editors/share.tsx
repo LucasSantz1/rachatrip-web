@@ -10,7 +10,7 @@ import { peopleOf } from "@/lib/trip-actions";
 import type { TripRole } from "@/lib/types";
 import { useRachaTrip } from "../provider";
 import { Sheet } from "../sheet";
-import { EmailLogin } from "./account";
+import { LoginPrompt } from "./account";
 import { CopyButton, PersonMark, ShareButton, useSheetState } from "./shared";
 
 const roleLabel: Record<TripRole, string> = { owner: "Dono", admin: "Administrador", participant: "Participante" };
@@ -109,7 +109,7 @@ export function ShareSheet() {
         return (
           <>
             <ShareSteps />
-            <EmailLogin intro="Primeiro, entre com seu e-mail. Você vira o administrador da viagem." />
+            <LoginPrompt intro="Primeiro, entre na sua conta (ou crie uma, de graça). Você vira o administrador da viagem." />
           </>
         );
       }

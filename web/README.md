@@ -34,7 +34,7 @@ npm run icons      # refaz os ícones PNG do PWA
 | `app.mjs` (exportação) | `src/lib/csv.ts`, com o mesmo layout: `;`, vírgula decimal e UTF-8 com BOM |
 | `app.mjs` (telas) | `src/app/*` e `src/components/rachatrip/*` |
 
-As quatro seções viraram rotas: `/` (visão geral), `/despesas/`, `/pessoas/` e `/acertos/`. Depois vieram `/fechamento/` (resumo final para imprimir ou mandar no grupo) e `/entrar/` (abre o link pessoal ou o convite de administrador).
+As quatro seções viraram rotas: `/` (visão geral), `/despesas/`, `/pessoas/` e `/acertos/`. Depois vieram `/fechamento/` (resumo final para imprimir, salvar em imagem ou mandar no grupo), `/entrar/` (abre o link pessoal ou o convite de administrador), `/conta/` (entrar, criar conta e esqueci a senha), `/conta/confirmar/` (volta dos links do e-mail e do Google), `/termos/`, `/privacidade/` e `/admin/` (painel do dono do sistema).
 
 ## Como a paridade foi conferida
 
@@ -68,33 +68,61 @@ A interface segue o Human Interface Guidelines da Apple:
 | --- | --- |
 | Banco, regras de acesso (RLS), links assinados e histórico | `../supabase/migrations/` |
 | Leitura de cupom com IA (Edge Function) | `../supabase/functions/ler-comprovante/` |
+| Notificações push e ações de suporte (Edge Functions) | `../supabase/functions/notificar/`, `../supabase/functions/admin-suporte/` |
+| Conta, segundo fator e painel | `src/lib/auth.ts`, `src/lib/admin.ts`, `src/components/rachatrip/auth/`, `src/components/rachatrip/admin/` |
 | Fila offline, envio e recebimento de alterações | `src/lib/sync/engine.ts`, `src/lib/cloud.ts` |
 | Conversão entre o app e as tabelas | `src/lib/sync/rows.ts` |
 | Comprovantes guardados no aparelho até subir | `src/lib/files.ts` (IndexedDB) |
 | Service worker do PWA | `scripts/build-sw.mjs` e `scripts/sw-template.js` |
 
-**Papéis.** Quem cria e compartilha a viagem é o dono (entra com e-mail, sem senha: recebe um código). Ele pode convidar outros administradores. Cada participante recebe um link só dele (`/entrar/#p.…`) e entra sem conta, como usuário anônimo do Supabase. O participante vê tudo, lança despesas do grupo, edita só o que ele lançou, cadastra a própria chave Pix e registra pagamentos feitos ou recebidos por ele. O pagamento fica pendente até quem recebeu (ou um administrador) confirmar. Gerar um link novo desativa o anterior.
+**Papéis.** Quem cria e compartilha a viagem é o dono: precisa de conta (e-mail e senha, ou Google). Ele pode convidar outros administradores. Cada participante recebe um link só dele (`/entrar/#p.…`) e entra sem conta, como usuário anônimo do Supabase; se quiser, cria uma conta depois. O participante vê tudo, lança despesas do grupo, edita só o que ele lançou, cadastra a própria chave Pix e celular e registra pagamentos feitos ou recebidos por ele. O pagamento fica pendente até quem recebeu (ou um administrador) confirmar. Gerar um link novo desativa o anterior.
 
 **Sem internet.** Cada alteração entra numa fila no aparelho (`rachatrip.outbox.v1`). Quando a conexão volta, o app envia a fila e baixa o que os outros mudaram (o mais recente vence, por `edited_at`). O selo de nuvem na barra de cima mostra o estado. Toque nele para forçar a atualização. Alterações que o servidor recusar aparecem em Conta e sincronização.
 
-**Configuração.** A URL do Supabase e a chave pública ficam em `.env.production` e `.env.development` (`NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`). São públicas por natureza: a segurança vem das regras RLS. Sem essas variáveis, o app funciona só no aparelho.
+## Segurança
 
-No painel do Supabase:
+| Requisito | Como está |
+| --- | --- |
+| Rotas da API com autenticação | Tabelas e funções fechadas para quem não entrou (`anon` sem permissão nenhuma; um teste confere). Edge Functions conferem o token: leitura de cupom só para membros de viagem; suporte só para o dono do sistema com segundo fator. |
+| Senhas criptografadas | O Supabase Auth guarda só o hash (bcrypt). O app nunca vê nem guarda a senha. Mínimo de 8 caracteres com letras e números. |
+| Limite de tentativas | Login, cadastro e "esqueci a senha": limites do Supabase Auth por IP e CAPTCHA (Cloudflare Turnstile) opcional; no aparelho, espera crescente depois de 5 senhas erradas. Links: 30 tentativas a cada 10 minutos por pessoa. Leitura de cupom: 20 por dia. |
+| RLS | Ligado em todas as tabelas (um teste falha se alguma ficar sem). Cada viagem só aparece para quem é membro; o painel usa funções que exigem o segundo fator. |
+| Dados do usuário criptografados | Disco do banco criptografado pelo Supabase. Chave Pix e telefone criptografados campo a campo (AES-256, pgcrypto) com a chave no Vault; o texto aberto nunca fica salvo. Comprovantes em bucket privado, com link assinado de poucos minutos. |
+| Cabeçalhos | `public/_headers`: CSP com lista curta de domínios, HSTS, `nosniff`, `frame-ancestors 'none'`, `Referrer-Policy`, `Permissions-Policy`. |
 
-1. Authentication → Sign In / Providers: ligue **Allow anonymous sign-ins** (links sem conta).
-2. Authentication → Emails → Magic Link: inclua `{{ .Token }}` no texto, para o e-mail trazer o código de 6 dígitos.
-3. Authentication → URL Configuration: em Site URL, coloque o endereço do site publicado.
-4. Leitura de cupom (opcional): Edge Functions → Secrets → `ANTHROPIC_API_KEY`. Sem a chave, o botão avisa que a leitura não está configurada e a foto fica como comprovante.
+**Painel do dono do sistema (`/admin/`).** Mostra números gerais, contas, viagens (só leitura, com comprovantes) e o registro de acessos. Ações de suporte: link para criar senha nova, novo link de participante, bloquear, desbloquear e excluir conta. Exige conta em `private.platform_admins` e o segundo fator (app autenticador) a cada sessão. Cada consulta a dados de pessoas fica em `private.admin_audit`. Para virar dono do sistema, depois de criar a conta, rode no SQL Editor:
+
+```sql
+insert into private.platform_admins (user_id)
+select id from auth.users where email = 'seu-email@exemplo.com';
+```
+
+## Configuração
+
+A URL do Supabase e a chave pública ficam em `.env.production` e `.env.development` (`NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`). São públicas por natureza: a segurança vem das regras RLS. Sem essas variáveis, o app funciona só no aparelho. Os mesmos arquivos têm `NEXT_PUBLIC_GOOGLE_AUTH` (1 mostra o botão do Google) e `NEXT_PUBLIC_TURNSTILE_SITE_KEY` (anti-robô).
+
+No painel do Supabase (Authentication):
+
+1. **Sign In / Providers → Email:** deixe "Confirm email" ligado. Em Password, exija 8 caracteres com letras e números.
+2. **Sign In / Providers:** ligue **Allow anonymous sign-ins** (links pessoais sem conta).
+3. **Sign In / Providers → Google** (opcional): cole o Client ID e o Client Secret criados no Google Cloud (OAuth, tipo "Aplicativo da Web", com a URL de retorno que o Supabase mostra). Depois ponha `NEXT_PUBLIC_GOOGLE_AUTH=1`.
+4. **URL Configuration:** Site URL com o endereço publicado; em Redirect URLs, `https://SEU-DOMINIO/conta/confirmar/` e `http://localhost:3000/conta/confirmar/`.
+5. **Emails → Templates** (recomendado, para o link funcionar em qualquer aparelho): em "Confirm signup", troque o link por `{{ .SiteURL }}/conta/confirmar/?token_hash={{ .TokenHash }}&type=signup`; em "Reset password", por `{{ .SiteURL }}/conta/confirmar/?token_hash={{ .TokenHash }}&type=recovery`.
+6. **Emails → SMTP Settings:** um SMTP próprio (por exemplo, Resend). O envio padrão tem limite baixo e é para testes.
+7. **Attack Protection** (opcional): ligue o CAPTCHA com Turnstile e cole a chave secreta; a chave do site vai em `NEXT_PUBLIC_TURNSTILE_SITE_KEY`. Ligue os dois juntos.
+8. **Edge Functions → Secrets** (opcional): `ANTHROPIC_API_KEY` para a leitura de cupom.
+
+As notificações push não precisam de configuração: as chaves VAPID nascem na primeira vez (a privada no Vault). No iPhone, só funcionam com o app instalado na tela de início.
 
 ### Testes da nuvem
 
-`tests/database.test.ts` roda as migrações num Postgres em WebAssembly (PGlite) e confere as regras de acesso. `tests/sync.test.ts` testa a fila offline de ponta a ponta contra esse banco. `tests/features.test.ts` cobre rateio por valor, porcentagem e peso, pagamentos, caixinha, moedas, orçamento e o Pix copia e cola.
+`tests/database.test.ts` roda as migrações num Postgres em WebAssembly (PGlite) e confere as regras de acesso. `tests/security.test.ts` confere a criptografia da chave Pix e do telefone, o segundo fator do painel, o registro de acessos, o limite de tentativas, a fila de notificações e que nada da API abre sem login. `tests/sync.test.ts` testa a fila offline de ponta a ponta contra esse banco. `tests/features.test.ts` cobre rateio por valor, porcentagem e peso, pagamentos, caixinha, moedas, orçamento, alerta de orçamento, lembrete do WhatsApp e o Pix copia e cola.
 
 ## Publicar no Cloudflare (grátis)
 
 `wrangler.jsonc` publica a pasta `out/` como site estático num Worker. Pelo painel (Workers & Pages → Create → Import a repository):
 
-- Branch de produção: `migracao-nextjs` (ou `main`, depois do merge)
+- Branch de produção: `main`
 - Root directory: `web`
 - Build command: `npm run build`
 - Deploy command: `npx wrangler deploy`

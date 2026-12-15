@@ -36,14 +36,17 @@ Deno.serve(async (request) => {
   const apiKey = Deno.env.get("ANTHROPIC_API_KEY");
   if (!apiKey) return reply({ error: "A leitura com IA ainda não foi configurada no Supabase." }, 503);
 
-  // Só quem participa de alguma viagem usa a leitura (o acesso por link cria
-  // usuários anônimos; sem essa checagem qualquer um gastaria os créditos).
+  // Só quem participa de alguma viagem usa a leitura, com limite por dia
+  // (o acesso por link cria usuários anônimos; a IA é paga por uso).
   const supabase = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, {
     global: { headers: { Authorization: request.headers.get("Authorization") ?? "" } },
     auth: { persistSession: false },
   });
-  const { data: membership, error: memberError } = await supabase.from("trip_members").select("trip_id").limit(1);
-  if (memberError || !membership?.length) return reply({ error: "Entre numa viagem para usar a leitura de cupons." }, 403);
+  const quota = await supabase.rpc("consume_ai_quota");
+  if (quota.error) {
+    const message = quota.error.code === "P0429" ? quota.error.message : "Entre numa viagem para usar a leitura de cupons.";
+    return reply({ error: message }, quota.error.code === "P0429" ? 429 : 403);
+  }
 
   let image: string;
   let mimeType: string;

@@ -250,16 +250,6 @@ function requireSupabase() {
   return supabase;
 }
 
-export async function sendEmailCode(email: string) {
-  const { error } = await requireSupabase().auth.signInWithOtp({ email: email.trim(), options: { shouldCreateUser: true } });
-  if (error) throw new Error(error.message.includes("rate") ? "Muitas tentativas. Espere um minuto e tente de novo." : friendlyError(error));
-}
-
-export async function verifyEmailCode(email: string, code: string) {
-  const { error } = await requireSupabase().auth.verifyOtp({ email: email.trim(), token: code.trim(), type: "email" });
-  if (error) throw new Error("Código inválido ou expirado. Peça um novo.");
-}
-
 export async function signOut() {
   await requireSupabase().auth.signOut();
 }
@@ -289,13 +279,13 @@ export function linkUrl(code: string) {
 }
 
 /** Entra numa viagem com o código do link (p.… participante, a.… administrador). */
-export async function joinWithCode(code: string): Promise<{ tripId: string; role: TripRole }> {
+export async function joinWithCode(code: string, captchaToken?: string): Promise<{ tripId: string; role: TripRole }> {
   const supabase = requireSupabase();
   if (!navigator.onLine) throw new Error("Conecte-se à internet para entrar na viagem pela primeira vez.");
   let { data: session } = await supabase.auth.getSession();
   if (!session.session) {
     if (code.startsWith("a.")) throw new Error("Entre com seu e-mail para aceitar o convite de administrador.");
-    const { error } = await supabase.auth.signInAnonymously();
+    const { error } = await supabase.auth.signInAnonymously({ options: { captchaToken } });
     if (error) {
       throw new Error(
         /anonymous/i.test(error.message)
@@ -308,7 +298,8 @@ export async function joinWithCode(code: string): Promise<{ tripId: string; role
   }
   const { data, error } = await supabase.rpc("claim_link", { p_code: code });
   if (error) throw new Error(friendlyError(error));
-  const claim = (data as { trip_id: string; role: TripRole }[])[0];
+  const claim = (data as { trip_id: string; role: TripRole }[] | null)?.[0];
+  if (!claim) throw new Error("Este link não vale mais. Peça um novo a quem organizou a viagem.");
   rememberLink(code);
   await syncNow({ full: true });
   const state = getState();

@@ -138,6 +138,25 @@ export function setPixKey(state: AppState, personId: string, raw: string): Resul
   };
 }
 
+/** Celular com DDD (só dígitos). Aceita "(18) 99999-1234" ou "+55 18 99999-1234". */
+export function normalizePhone(raw: string): string | null {
+  let digits = raw.replace(/\D/g, "");
+  if (digits.length >= 12 && digits.startsWith("55")) digits = digits.slice(2);
+  return /^[1-9]{2}9?\d{8}$/.test(digits) ? digits : null;
+}
+
+export function setPhone(state: AppState, personId: string, raw: string): Result {
+  const value = raw.trim();
+  const phone = value ? normalizePhone(value) : "";
+  if (phone === null) return { error: "Celular não reconhecido. Use DDD + número, por exemplo (18) 99999-1234." };
+  return {
+    state: replaceActive(state, (trip) => ({
+      ...trip,
+      participants: trip.participants.map((person) => (person.id === personId ? { ...person, phone: phone || undefined } : person)),
+    })),
+  };
+}
+
 export function deletePerson(state: AppState, personId: string): Result {
   if (personIsUsed(activeTrip(state), personId)) {
     return { error: "Este participante aparece em uma despesa ou pagamento e não pode ser excluído." };

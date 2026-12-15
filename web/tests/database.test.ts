@@ -100,7 +100,7 @@ test("roles, personal links and row level security", async (t) => {
   await t.test("the personal link lets an anonymous device in as that participant", async () => {
     [{ code: brunoCode }] = await asOwner<{ code: string }>("select participant_link_code($1) as code", [BRUNO]);
     assert.match(brunoCode, /^p\.[0-9a-f-]{36}\.[A-Za-z0-9_-]{32}$/);
-    await assert.rejects(asBruno("select * from claim_link($1)", [brunoCode.slice(0, -1) + "x"]));
+    assert.equal((await asBruno("select * from claim_link($1)", [brunoCode.slice(0, -1) + "x"])).length, 0, "a wrong link opens nothing");
     const [claim] = await asBruno<{ role: string; participant_id: string }>("select * from claim_link($1)", [brunoCode]);
     assert.equal(claim.role, "participant");
     assert.equal(claim.participant_id, BRUNO);
@@ -229,7 +229,7 @@ test("roles, personal links and row level security", async (t) => {
   await t.test("a new link revokes the old one and the devices that used it", async () => {
     await asOwner("select rotate_participant_link($1)", [BRUNO]);
     assert.equal((await asBruno("select * from trips")).length, 0);
-    await assert.rejects(asBruno("select * from claim_link($1)", [brunoCode]));
+    assert.equal((await asBruno("select * from claim_link($1)", [brunoCode])).length, 0);
   });
 
   await t.test("the activity log records who did what", async () => {

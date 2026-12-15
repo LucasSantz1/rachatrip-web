@@ -8,6 +8,7 @@ import { HistorySheet } from "./history";
 import { PaymentEditor } from "./payment";
 import { PersonDetail, PersonEditor } from "./person";
 import { PixSheet } from "./pix";
+import { RemindersSheet } from "./reminders";
 import { ShareSheet } from "./share";
 import { TripEditor } from "./trip";
 import { TripsSheet } from "./trips";
@@ -60,6 +61,8 @@ export function Editors() {
       return trip.sync ? <HistorySheet key={key} /> : null;
     case "trips":
       return <TripsSheet key={key} />;
+    case "reminders":
+      return <RemindersSheet key={key} />;
     default:
       return null;
   }

@@ -38,8 +38,8 @@ function ReadyShell({ children }: { children: ReactNode }) {
   const section = sectionFor(pathname);
   const { trip } = useRachaTrip();
 
-  // A tela do link pessoal aparece sozinha, sem menu.
-  if (pathname?.startsWith("/entrar")) return <>{children}</>;
+  // Telas que aparecem sozinhas, sem menu: link pessoal, conta, termos e painel.
+  if (/^\/(entrar|conta|termos|privacidade|admin)(\/|$)/.test(pathname ?? "")) return <>{children}</>;
 
   return (
     <>

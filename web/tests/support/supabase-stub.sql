@@ -16,7 +16,12 @@ grant usage on schema auth to anon, authenticated;
 create table auth.users (
   id uuid primary key,
   email text,
-  is_anonymous boolean not null default false
+  is_anonymous boolean not null default false,
+  raw_app_meta_data jsonb not null default '{"provider": "email"}',
+  created_at timestamptz not null default now(),
+  last_sign_in_at timestamptz,
+  email_confirmed_at timestamptz,
+  banned_until timestamptz
 );
 create function auth.uid() returns uuid language sql stable as $$
   select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
@@ -50,4 +55,27 @@ begin
   select string_to_array(name, '/') into _parts;
   return _parts[1:array_length(_parts, 1) - 1];
 end
+$$;
+
+-- Vault (segredos): no Supabase vem criptografado; aqui basta guardar.
+create schema vault;
+create table vault.secrets (
+  id uuid primary key default gen_random_uuid(),
+  name text unique,
+  secret text not null,
+  description text
+);
+create view vault.decrypted_secrets as select id, name, secret as decrypted_secret, description from vault.secrets;
+create function vault.create_secret(new_secret text, new_name text default null, new_description text default '')
+returns uuid language sql as $$
+  insert into vault.secrets (secret, name, description) values (new_secret, new_name, new_description) returning id
+$$;
+
+-- pg_net: guarda as chamadas para os testes conferirem.
+create schema net;
+create table net.calls (id bigint generated always as identity primary key, url text, body jsonb, headers jsonb);
+create function net.http_post(url text, body jsonb default '{}', params jsonb default '{}',
+  headers jsonb default '{}', timeout_milliseconds integer default 5000)
+returns bigint language sql as $$
+  insert into net.calls (url, body, headers) values (url, body, headers) returning id
 $$;

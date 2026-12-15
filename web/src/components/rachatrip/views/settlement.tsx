@@ -1,6 +1,7 @@
 "use client";
 
-import { ChevronRight, CircleCheck, Clock, FileText, MapPin, Paperclip, QrCode, ReceiptText, Sparkles, UsersRound } from "lucide-react";
+import { ChevronRight, CircleCheck, Clock, FileText, MapPin, MessageCircle, Paperclip, QrCode, ReceiptText, Sparkles, UsersRound } from "lucide-react";
+import { reminderText, whatsappUrl } from "@/lib/reminder";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { brl, eventDate, plural, shortNames } from "@/lib/format";
@@ -12,7 +13,7 @@ import { SettlementState } from "../settlement-state";
 import { EmptyState, Group, PageTitle, rowClass } from "../ui";
 
 export function SettlementView() {
-  const { trip, report, openEditor, isAdmin, me } = useRachaTrip();
+  const { trip, report, openEditor, isAdmin, me, settlement } = useRachaTrip();
   const people = new Map(trip.participants.map((person) => [person.id, person]));
   const names = shortNames(trip.participants);
   const payments = [...(trip.payments ?? [])].sort((left, right) => right.date.localeCompare(left.date));
@@ -33,9 +34,17 @@ export function SettlementView() {
       <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:gap-6">
         <div className="grid min-w-0 gap-8 lg:gap-6">
           <section aria-labelledby="transfers-title" className="min-w-0">
-            <h2 id="transfers-title" className="mb-2 px-1 text-title3 font-bold">
-              Transferências sugeridas
-            </h2>
+            <div className="mb-2 flex items-center justify-between gap-3 px-1">
+              <h2 id="transfers-title" className="text-title3 font-bold">
+                Transferências sugeridas
+              </h2>
+              {settlement.status === "ready" && settlement.transfers.length > 0 && (isAdmin || settlement.transfers.some((transfer) => transfer.to === me?.id)) && (
+                <Button size="sm" variant="plain" onClick={() => openEditor({ kind: "reminders" })}>
+                  <MessageCircle />
+                  Lembrar todos
+                </Button>
+              )}
+            </div>
             <div className="surface overflow-hidden rounded-2xl" aria-live="polite">
               <SettlementState>
                 {(transfers) => {
@@ -69,6 +78,20 @@ export function SettlementView() {
                                 <Button size="sm" variant="secondary" onClick={() => openEditor({ kind: "pix", fromId: transfer.from, toId: transfer.to, cents: transfer.cents })}>
                                   <QrCode />
                                   Pix
+                                </Button>
+                              )}
+                              {(isAdmin || me?.id === transfer.to) && (
+                                <Button asChild size="icon-sm" variant="secondary" aria-label={`Lembrar ${names.get(transfer.from)} pelo WhatsApp`} title="Lembrar pelo WhatsApp">
+                                  <a
+                                    href={whatsappUrl(
+                                      reminderText({ tripName: trip.name, from: people.get(transfer.from)!, to: people.get(transfer.to)!, cents: transfer.cents }),
+                                      people.get(transfer.from)?.phone,
+                                    )}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                  >
+                                    <MessageCircle />
+                                  </a>
                                 </Button>
                               )}
                               {canRegister(transfer.from, transfer.to) && (

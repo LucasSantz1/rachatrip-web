@@ -2,6 +2,8 @@
 
 import { Lock, RefreshCw, Trash2 } from "lucide-react";
 import { useState } from "react";
+import { toast } from "sonner";
+import { budgetAlert } from "@/lib/budget";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -131,6 +133,9 @@ export function ExpenseEditor({ expense }: { expense?: Expense }) {
     );
     const error = apply(result, expense ? "Despesa atualizada." : "Despesa registrada.");
     if (error) return sheet.setError(error);
+    const after = result.state?.trips.find((item) => item.id === trip.id);
+    const alert = after ? budgetAlert(trip, after, category) : null;
+    if (alert) (alert.tone === "warning" ? toast.warning : toast)(alert.message, { duration: 6000 });
     await persistReceipts({ expenseId: result.id }, drafts, removed);
     sheet.close();
   };

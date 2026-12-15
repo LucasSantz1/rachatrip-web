@@ -15,6 +15,8 @@ export interface Participant {
   /** "fund" é a caixinha da viagem. */
   kind?: "person" | "fund";
   pixKey?: string;
+  /** Celular com DDD, só dígitos (para o lembrete pelo WhatsApp). */
+  phone?: string;
   sortKey?: number;
   editedAt?: string;
 }

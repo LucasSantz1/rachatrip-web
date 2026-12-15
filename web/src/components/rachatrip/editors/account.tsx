@@ -1,14 +1,16 @@
 "use client";
 
-import { LogOut, Mail, RefreshCw, X } from "lucide-react";
-import { useState } from "react";
+import { Bell, BellOff, LayoutDashboard, LogOut, RefreshCw, X } from "lucide-react";
+import Link from "next/link";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { discardRejected, sendEmailCode, signOut, syncNow, useCloud, verifyEmailCode } from "@/lib/cloud";
+import { whoAmI } from "@/lib/admin";
+import { discardRejected, signOut, syncNow, useCloud } from "@/lib/cloud";
+import { disablePush, enablePush, pushState, type PushState } from "@/lib/push";
 import { cn } from "@/lib/utils";
 import { SyncIcon, syncLabel } from "../account-card";
-import { Field, groupInputClass, Sheet } from "../sheet";
+import { Sheet } from "../sheet";
 import { groupBodyClass, InfoRow, useSheetState } from "./shared";
 
 const tableLabel: Record<string, string> = {
@@ -19,105 +21,20 @@ const tableLabel: Record<string, string> = {
   attachments: "Comprovante",
 };
 
-/** Login sem senha: o Supabase manda um código de 6 dígitos por e-mail. */
-export function EmailLogin({ onDone, intro }: { onDone?: () => void; intro?: string }) {
-  const [email, setEmail] = useState("");
-  const [code, setCode] = useState("");
-  const [step, setStep] = useState<"email" | "code">("email");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string>();
-
-  const send = async () => {
-    if (!/^\S+@\S+\.\S+$/.test(email.trim())) return setError("Informe um e-mail válido.");
-    setBusy(true);
-    setError(undefined);
-    try {
-      await sendEmailCode(email);
-      setStep("code");
-      toast.success("Enviamos um código para o seu e-mail.");
-    } catch (failure) {
-      setError((failure as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const verify = async () => {
-    setBusy(true);
-    setError(undefined);
-    try {
-      await verifyEmailCode(email, code);
-      toast.success("Pronto, você entrou.");
-      onDone?.();
-    } catch (failure) {
-      setError((failure as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  };
-
+/** Convite para entrar ou criar conta (a tela fica em /conta/). */
+export function LoginPrompt({ intro, next }: { intro?: string; next?: string }) {
+  const back = next ?? (typeof window === "undefined" ? "/" : window.location.pathname);
+  const query = `voltar=${encodeURIComponent(back)}`;
   return (
-    <div className="grid gap-4">
+    <div className="grid gap-3">
       {intro && <p className="px-1 text-subhead text-label-2">{intro}</p>}
-      {step === "email" ? (
-        <Field label="Seu e-mail" htmlFor="login-email" hint="Sem senha: você recebe um código de acesso.">
-          <Input
-            id="login-email"
-            type="email"
-            autoComplete="email"
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === "Enter") {
-                event.preventDefault();
-                void send();
-              }
-            }}
-            placeholder="voce@email.com"
-            className={groupInputClass}
-          />
-        </Field>
-      ) : (
-        <Field label={`Código enviado para ${email}`} htmlFor="login-code" hint="Confira também a caixa de spam.">
-          <Input
-            id="login-code"
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            value={code}
-            onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, 10))}
-            onKeyDown={(event) => {
-              if (event.key === "Enter") {
-                event.preventDefault();
-                void verify();
-              }
-            }}
-            placeholder="123456"
-            autoFocus
-            className={cn(groupInputClass, "money text-center text-title3 tracking-[0.3em]")}
-          />
-        </Field>
-      )}
-      {error && (
-        <p role="alert" className="rounded-xl bg-debit-soft px-4 py-3 text-footnote text-debit">
-          {error}
-        </p>
-      )}
-      <div className="flex flex-wrap gap-2">
-        {step === "email" ? (
-          <Button type="button" variant="tinted" onClick={send} disabled={busy} className="flex-1">
-            <Mail />
-            {busy ? "Enviando…" : "Receber código"}
-          </Button>
-        ) : (
-          <>
-            <Button type="button" variant="secondary" onClick={() => setStep("email")} disabled={busy}>
-              Trocar e-mail
-            </Button>
-            <Button type="button" variant="tinted" onClick={verify} disabled={busy || code.length < 6} className="flex-1">
-              {busy ? "Conferindo…" : "Entrar"}
-            </Button>
-          </>
-        )}
+      <div className="grid grid-cols-2 gap-2">
+        <Button asChild variant="tinted">
+          <Link href={`/conta/?${query}`}>Entrar</Link>
+        </Button>
+        <Button asChild variant="soft">
+          <Link href={`/conta/?modo=criar&${query}`}>Criar conta</Link>
+        </Button>
       </div>
     </div>
   );
@@ -143,7 +60,7 @@ export function AccountSheet() {
               continuam com você.
             </p>
           )}
-          <EmailLogin
+          <LoginPrompt
             intro={user ? undefined : "Entre para compartilhar viagens, mandar links para cada pessoa e acessar de outros aparelhos."}
           />
         </>
@@ -186,6 +103,8 @@ export function AccountSheet() {
           <p className="-mt-2 px-4 text-footnote text-label-2">
             Sem internet, o app continua funcionando e guarda as alterações. Quando a conexão volta, ele envia tudo sozinho.
           </p>
+          <PushSettings />
+          {!user.isAnonymous && <AdminLink />}
         </>
       )}
 
@@ -229,5 +148,88 @@ export function AccountSheet() {
         </Button>
       )}
     </Sheet>
+  );
+}
+
+/** Avisos no celular: pagamento para confirmar, pagamento confirmado e despesa nova. */
+function PushSettings() {
+  const [state, setState] = useState<PushState>();
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    pushState().then((value) => alive && setState(value));
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  if (!state || state === "unsupported") return null;
+  return (
+    <div className="grid gap-1.5">
+      <span className="px-4 text-footnote font-semibold text-label-2">Avisos no celular</span>
+      <div className="surface grid gap-3 rounded-2xl p-4">
+        {state === "needs-install" ? (
+          <p className="text-subhead text-label-2">
+            No iPhone, os avisos só chegam com o app instalado: no Safari, toque em Compartilhar e depois em “Adicionar à Tela de Início”. Abra o
+            RachaTrip por lá e ative aqui.
+          </p>
+        ) : state === "denied" ? (
+          <p className="text-subhead text-label-2">Os avisos estão bloqueados para este site. Libere nas configurações do navegador.</p>
+        ) : (
+          <>
+            <p className="text-subhead text-label-2">
+              {state === "on"
+                ? "Ligados neste aparelho: pagamento para você confirmar, pagamento confirmado e despesa nova em que você participa."
+                : "Receba um aviso quando alguém registrar um pagamento para você confirmar ou lançar uma despesa com você."}
+            </p>
+            <Button
+              type="button"
+              variant={state === "on" ? "secondary" : "soft"}
+              disabled={busy}
+              onClick={async () => {
+                setBusy(true);
+                try {
+                  if (state === "on") await disablePush();
+                  else await enablePush();
+                  setState(await pushState());
+                  toast.success(state === "on" ? "Avisos desligados." : "Avisos ligados.");
+                } catch (failure) {
+                  toast.error((failure as Error).message);
+                } finally {
+                  setBusy(false);
+                }
+              }}
+            >
+              {state === "on" ? <BellOff /> : <Bell />}
+              {state === "on" ? "Desligar avisos" : "Ligar avisos"}
+            </Button>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** Atalho para o painel, só para o dono do sistema. */
+function AdminLink() {
+  const [admin, setAdmin] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    whoAmI()
+      .then((who) => alive && setAdmin(who.is_admin))
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, []);
+  if (!admin) return null;
+  return (
+    <Button asChild variant="secondary">
+      <Link href="/admin/">
+        <LayoutDashboard />
+        Painel do sistema
+      </Link>
+    </Button>
   );
 }

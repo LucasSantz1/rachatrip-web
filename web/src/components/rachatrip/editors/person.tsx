@@ -11,7 +11,8 @@ import { categories } from "@/lib/demo";
 import { computeShares } from "@/lib/finance";
 import { brl, eventDate, firstName, shortNames, signed } from "@/lib/format";
 import { normalizePixKey, pixKeyLabel } from "@/lib/pix";
-import { personIsUsed, savePerson, setPixKey } from "@/lib/trip-actions";
+import { formatPhone } from "@/lib/reminder";
+import { personIsUsed, savePerson, setPhone, setPixKey } from "@/lib/trip-actions";
 import type { Participant } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { Avatar } from "../avatar";
@@ -96,6 +97,8 @@ export function PersonDetail({ person }: { person: Participant }) {
   const canEditPix = !isFund && (isAdmin || isMe);
   const [pixInput, setPixInput] = useState(person.pixKey ?? "");
   const [editingPix, setEditingPix] = useState(!person.pixKey && canEditPix);
+  const [phoneInput, setPhoneInput] = useState(formatPhone(person.phone));
+  const [editingPhone, setEditingPhone] = useState(false);
   const [link, setLink] = useState<string>();
   const [qr, setQr] = useState<string>();
   const [busy, setBusy] = useState(false);
@@ -118,6 +121,13 @@ export function PersonDetail({ person }: { person: Participant }) {
     } finally {
       setBusy(false);
     }
+  };
+
+  const savePhone = () => {
+    const error = apply(setPhone(state, person.id, phoneInput), phoneInput.trim() ? "Celular salvo." : "Celular removido.");
+    if (error) return sheet.setError(error);
+    sheet.setError(undefined);
+    setEditingPhone(false);
   };
 
   const savePix = () => {
@@ -222,6 +232,40 @@ export function PersonDetail({ person }: { person: Participant }) {
               )}
             </div>
           )}
+        </div>
+      )}
+
+      {!isFund && (canEditPix || person.phone) && (
+        <div className="grid gap-1.5">
+          <span className="px-4 text-footnote font-semibold text-label-2">Celular (WhatsApp)</span>
+          {editingPhone ? (
+            <div className="flex gap-2">
+              <Input
+                value={phoneInput}
+                onChange={(event) => setPhoneInput(event.target.value)}
+                inputMode="tel"
+                autoComplete="tel-national"
+                placeholder="(18) 99999-1234"
+                className={cn(groupInputClass, "flex-1")}
+                aria-label="Celular com DDD"
+              />
+              <Button type="button" onClick={savePhone}>
+                Salvar
+              </Button>
+            </div>
+          ) : (
+            <div className="surface flex min-h-12 items-center gap-3 rounded-2xl px-4 py-2">
+              <span className="min-w-0 flex-1 text-subhead">
+                {person.phone ? <span className="font-semibold">{formatPhone(person.phone)}</span> : <span className="text-label-2">Sem celular</span>}
+              </span>
+              {canEditPix && (
+                <Button type="button" size="sm" variant="ghost" onClick={() => setEditingPhone(true)}>
+                  {person.phone ? "Alterar" : "Adicionar"}
+                </Button>
+              )}
+            </div>
+          )}
+          <p className="px-4 text-footnote text-label-2">Usado só no lembrete do acerto, para abrir a conversa direto. Fica criptografado.</p>
         </div>
       )}
 

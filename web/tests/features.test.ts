@@ -139,3 +139,34 @@ test("orçamento da viagem e por categoria", () => {
   const invalid = createTrip(empty, { name: "Serra", destination: "", startDate: "", endDate: "", categoryBudgets: { food: "abc" } });
   assert.match(invalid.error ?? "", /Alimentação/);
 });
+
+test("celular e lembrete pelo WhatsApp", async () => {
+  const { normalizePhone } = await import("../src/lib/trip-actions.ts");
+  const { reminderText, whatsappUrl, formatPhone } = await import("../src/lib/reminder.ts");
+  assert.equal(normalizePhone("(18) 99999-1234"), "18999991234");
+  assert.equal(normalizePhone("+55 18 99999-1234"), "18999991234");
+  assert.equal(normalizePhone("18 3222-1234"), "1832221234");
+  assert.equal(normalizePhone("123"), null);
+  assert.equal(formatPhone("18999991234"), "(18) 99999-1234");
+
+  const bruno = { id: "b", name: "Bruno Lima", color: 1, phone: "18999991234" };
+  const ana = { id: "a", name: "Ana Costa", color: 0, pixKey: "ana@pix.com" };
+  const text = reminderText({ tripName: "Floripa", from: bruno, to: ana, cents: 3861 });
+  assert.match(text, /^Oi Bruno, faltam R\$\s38,61 para Ana na viagem “Floripa”\./);
+  assert.match(text, /Pix copia e cola de Ana:\n000201/);
+  assert.match(whatsappUrl(text, bruno.phone), /^https:\/\/wa\.me\/5518999991234\?text=Oi%20Bruno/);
+  assert.match(whatsappUrl("x"), /^https:\/\/wa\.me\/\?text=x$/);
+});
+
+test("alerta de orçamento só quando cruza 80% ou 100%", async () => {
+  const { budgetAlert } = await import("../src/lib/budget.ts");
+  const base = { id: "t", name: "T", participants: [], payments: [], attachments: [], categoryBudgets: { food: 10000 }, budgetCents: 100000 };
+  const expense = (id: string, cents: number) => ({ id, description: id, cents, category: "food" as const, date: "2027-01-01", payerId: "a", participantIds: ["a"] });
+  const before = { ...base, expenses: [expense("1", 7000)] };
+  const near = { ...base, expenses: [expense("1", 7000), expense("2", 1500)] };
+  const over = { ...base, expenses: [...near.expenses, expense("3", 2000)] };
+  assert.match(budgetAlert(before, near, "food")!.message, /85% do orçamento/);
+  assert.equal(budgetAlert(before, near, "food")!.tone, "info");
+  assert.match(budgetAlert(near, over, "food")!.message, /passou do orçamento/);
+  assert.equal(budgetAlert(over, { ...over, expenses: [...over.expenses, expense("4", 100)] }, "food"), null, "no repeat once over");
+});

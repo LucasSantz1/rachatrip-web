@@ -1,6 +1,7 @@
 "use client";
 
 import { ArrowRight, Link2Off, LoaderCircle, ShieldCheck, UsersRound, WifiOff } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -9,7 +10,8 @@ import { joinWithCode, useCloud } from "@/lib/cloud";
 import { firstName } from "@/lib/format";
 import { getState } from "@/lib/trip-store";
 import { BrandMark, Wordmark } from "../brand";
-import { EmailLogin } from "../editors/account";
+import { LoginPrompt } from "../editors/account";
+import { Turnstile } from "../turnstile";
 
 const CODE = /^[pa]\.[0-9a-f-]{36}\.[A-Za-z0-9_-]{8,64}$/;
 
@@ -20,7 +22,8 @@ export function JoinView() {
   const [code, setCode] = useState<string | null>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
-  const [withEmail, setWithEmail] = useState(false);
+  const [captcha, setCaptcha] = useState<string>();
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     const raw = decodeURIComponent(window.location.hash.replace(/^#/, "")).trim();
@@ -36,7 +39,7 @@ export function JoinView() {
     setBusy(true);
     setError(undefined);
     try {
-      const { tripId, role } = await joinWithCode(code);
+      const { tripId, role } = await joinWithCode(code, captcha);
       window.history.replaceState(null, "", "/entrar/");
       const trip = getState().trips.find((item) => item.id === tripId);
       const me = trip?.participants.find((person) => person.id === trip.sync?.myParticipantId);
@@ -48,6 +51,7 @@ export function JoinView() {
       router.replace("/");
     } catch (failure) {
       setError((failure as Error).message);
+      setAttempt((value) => value + 1);
     } finally {
       setBusy(false);
     }
@@ -103,25 +107,20 @@ export function JoinView() {
                 </p>
               )}
 
-              {needsEmail || withEmail ? (
-                <EmailLogin
-                  intro={needsEmail ? "Entre com seu e-mail para aceitar o convite." : "Entre com seu e-mail para guardar a viagem na sua conta."}
-                  onDone={() => {
-                    setWithEmail(false);
-                    void join();
-                  }}
-                />
+              {needsEmail ? (
+                <LoginPrompt intro="Entre na sua conta (ou crie uma) para aceitar o convite." next={`/entrar/#${code}`} />
               ) : (
                 <>
+                  {!cloud.user && <Turnstile onToken={setCaptcha} resetKey={attempt || undefined} />}
                   <Button size="lg" variant="tinted" onClick={join} disabled={busy || !cloud.authReady}>
                     {busy ? <LoaderCircle className="animate-spin" /> : null}
                     {busy ? "Entrando…" : admin ? "Aceitar convite" : "Abrir a viagem"}
                     {!busy && <ArrowRight />}
                   </Button>
                   {!admin && !cloud.user && (
-                    <button type="button" onClick={() => setWithEmail(true)} className="text-footnote font-semibold text-tint-text">
-                      Já tenho conta: entrar com e-mail
-                    </button>
+                    <Link href={`/conta/?voltar=${encodeURIComponent(`/entrar/#${code}`)}`} className="text-center text-footnote font-semibold text-tint-text">
+                      Já tenho conta: entrar
+                    </Link>
                   )}
                 </>
               )}
