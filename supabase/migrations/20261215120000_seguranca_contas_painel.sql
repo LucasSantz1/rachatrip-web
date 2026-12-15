@@ -848,7 +848,7 @@ begin
     execute $cron$select cron.schedule('rachatrip-limpeza', '17 4 * * *', 'select private.cleanup_anonymous_users()')$cron$;
   end if;
   if exists (select 1 from pg_available_extensions where name = 'pg_net') then
-    execute 'create extension if not exists pg_net';
+    execute 'create extension if not exists pg_net with schema extensions';
   end if;
 end
 $$;
