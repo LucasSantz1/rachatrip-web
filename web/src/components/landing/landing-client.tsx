@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useCloud } from "@/lib/cloud";
 import { cn } from "@/lib/utils";
-import { Phone } from "./phone";
 
 const SIGN_UP = "/conta/?modo=criar";
 const SIGN_IN = "/conta/";
@@ -16,14 +15,18 @@ function useSignedIn() {
   return Boolean(cloud.user && !cloud.user.isAnonymous);
 }
 
-/** Botão principal: sem conta leva ao cadastro; com conta abre o app. */
-export function StartLink({ size = "lg", className }: { size?: "sm" | "lg"; className?: string }) {
+/**
+ * Botão principal: sem conta leva ao cadastro; com conta abre o app.
+ * "dark" é a versão preta, para usar sobre o painel verde.
+ */
+export function StartLink({ size = "lg", tone = "green", className }: { size?: "sm" | "lg"; tone?: "green" | "dark"; className?: string }) {
   const signedIn = useSignedIn();
   return (
     <Link
       href={signedIn ? APP : SIGN_UP}
       className={cn(
-        "landing-cta inline-flex items-center justify-center gap-2 rounded-full font-semibold whitespace-nowrap",
+        "inline-flex items-center justify-center gap-2 rounded-full font-semibold whitespace-nowrap",
+        tone === "green" ? "landing-cta" : "landing-cta-dark",
         size === "lg" ? "h-14 px-8 text-[1.0625rem]" : "h-9 px-4 text-[0.875rem]",
         className,
       )}
@@ -148,7 +151,14 @@ function curve(from: Who, to: Who, bend: number) {
   return { d: `M${sx.toFixed(1)} ${sy.toFixed(1)} Q${cx.toFixed(1)} ${cy.toFixed(1)} ${ex.toFixed(1)} ${ey.toFixed(1)}`, mx, my };
 }
 
-export function DebtKnot() {
+const STATS: { value: string; label: string; className: string }[] = [
+  { value: "6", label: "despesas na viagem", className: "" },
+  { value: "11", label: "dívidas cruzadas", className: "knot-stat-debts" },
+  { value: "3", label: "Pix no acerto", className: "knot-stat-pix" },
+];
+
+/** Texto à esquerda (children), números, botões Antes/Depois e o diagrama num painel à direita. */
+export function DebtKnot({ children }: { children: ReactNode }) {
   const [solved, setSolved] = useState(false);
   const touched = useRef(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -163,7 +173,7 @@ export function DebtKnot() {
         observer.disconnect();
         timer = setTimeout(() => !touched.current && setSolved(true), 1100);
       },
-      { threshold: 0.55 },
+      { threshold: 0.5 },
     );
     observer.observe(node);
     return () => {
@@ -178,189 +188,135 @@ export function DebtKnot() {
   };
 
   return (
-    <div ref={ref} className="knot mx-auto w-full max-w-3xl" data-state={solved ? "solved" : "knot"}>
-      <div role="group" aria-label="Antes ou depois do acerto" className="mx-auto mb-8 grid w-fit grid-cols-2 gap-1 rounded-full bg-white/[0.08] p-1">
-        {[
-          [false, "Antes"],
-          [true, "Depois do acerto"],
-        ].map(([value, label]) => (
-          <button
-            key={String(value)}
-            type="button"
-            aria-pressed={solved === value}
-            onClick={() => choose(value as boolean)}
-            className={cn(
-              "h-10 rounded-full px-5 text-[0.9375rem] font-semibold transition-[background-color,color] duration-200",
-              solved === value ? "bg-white text-black" : "text-white/70 hover:text-white",
-            )}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-
-      <svg viewBox="0 0 640 440" className="h-auto w-full" role="img" aria-labelledby="knot-title knot-desc">
-        <title id="knot-title">{solved ? "3 transferências resolvem tudo" : "11 dívidas entre 4 amigos"}</title>
-        <desc id="knot-desc">
-          {solved
-            ? "Clara paga R$ 203,69 para Ana, Diego paga R$ 180,59 e Bruno paga R$ 38,61. Todo mundo fica quite."
-            : "Cada despesa cria dívidas entre quem pagou e quem participou: são 11 dívidas cruzadas entre Ana, Bruno, Clara e Diego."}
-        </desc>
-        <defs>
-          <marker id="knot-head-debt" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
-            <path d="M0 0 10 5 0 10z" fill="var(--knot-debt)" />
-          </marker>
-          <marker id="knot-head-pix" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse">
-            <path d="M0 0 10 5 0 10z" fill="var(--knot-pix)" />
-          </marker>
-          {Object.entries(PEOPLE).map(([key, person]) => (
-            <linearGradient key={key} id={`knot-${key}`} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor={person.from} />
-              <stop offset="1" stopColor={person.to} />
-            </linearGradient>
+    <div className="knot grid items-center gap-12 lg:grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)] lg:gap-16" data-state={solved ? "solved" : "knot"}>
+      <div>
+        {children}
+        <dl className="mt-10 grid grid-cols-3 gap-4 sm:gap-6">
+          {STATS.map((stat) => (
+            <div key={stat.label} className={cn("knot-stat flex flex-col-reverse border-t border-white/15 pt-4", stat.className)}>
+              <dt className="mt-2 text-[0.875rem] leading-snug text-[var(--landing-gray)]">{stat.label}</dt>
+              <dd className="knot-stat-value text-[clamp(2.25rem,4vw,3.25rem)] leading-none font-bold tracking-[-0.04em] text-white">{stat.value}</dd>
+            </div>
           ))}
-        </defs>
-
-        <g fill="none" strokeLinecap="round">
-          {DEBTS.map(([from, to, times], index) => (
-            <path
-              key={`${from}-${to}`}
-              className="knot-debt"
-              d={curve(from, to, 34).d}
-              pathLength={1}
-              strokeWidth={times > 1 ? 2.6 : 1.6}
-              markerEnd="url(#knot-head-debt)"
-              style={{ "--d": `${index * 45}ms` } as React.CSSProperties}
-            />
-          ))}
-          {PIX.map(([from], index) => (
-            <path
-              key={from}
-              className="knot-pix"
-              d={curve(from, "ana", from === "clara" ? 0 : 18).d}
-              pathLength={1}
-              strokeWidth={5}
-              markerEnd="url(#knot-head-pix)"
-              style={{ "--d": `${450 + index * 220}ms` } as React.CSSProperties}
-            />
-          ))}
-        </g>
-
-        {PIX.map(([from, amount], index) => {
-          const { mx, my } = curve(from, "ana", from === "clara" ? 0 : 18);
-          return (
-            <g key={amount} className="knot-amount" style={{ "--d": `${900 + index * 220}ms` } as React.CSSProperties} transform={`translate(${mx} ${my})`}>
-              <rect x="-50" y="-17" width="100" height="34" rx="17" fill="#0b0b0c" stroke="var(--knot-pix)" strokeOpacity="0.45" />
-              <text textAnchor="middle" dy="5.5" fill="#f5f5f7" fontSize="15.5" fontWeight="650">
-                {amount}
-              </text>
-            </g>
-          );
-        })}
-
-        {Object.entries(PEOPLE).map(([key, person]) => (
-          <g key={key} className={cn("knot-person", key === "ana" && "knot-ana")} transform={`translate(${person.x} ${person.y})`}>
-            {key === "ana" && <circle r={RADIUS + 9} className="knot-ring" fill="none" stroke="var(--knot-pix)" strokeWidth="2" />}
-            <circle r={RADIUS} fill={`url(#knot-${key})`} />
-            <text textAnchor="middle" dy="6" fill="#fff" fontSize="17" fontWeight="700">
-              {person.initials}
-            </text>
-            <text
-              x={person.label === "left" ? -(RADIUS + 14) : RADIUS + 14}
-              textAnchor={person.label === "left" ? "end" : "start"}
-              dy="6"
-              fill="#f5f5f7"
-              fontSize="18"
-              fontWeight="600"
-            >
-              {person.name}
-            </text>
-          </g>
-        ))}
-      </svg>
-
-      <p aria-live="polite" className="mt-6 text-center text-[1.0625rem] text-[var(--landing-gray)]">
-        {solved ? (
-          <>
-            <strong className="font-semibold text-white">3 Pix e todo mundo fica quite.</strong> R$ 422,89 mudam de mãos, e só isso.
-          </>
-        ) : (
-          <>
-            <strong className="font-semibold text-white">11 dívidas cruzadas.</strong> É o que 6 despesas criam entre 4 amigos.
-          </>
-        )}
-      </p>
-    </div>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// Como funciona: o celular fica parado e troca de tela a cada passo.
-// ---------------------------------------------------------------------------
-
-export interface Step {
-  title: string;
-  body: string;
-  image: string;
-  alt: string;
-}
-
-export function HowItWorks({ steps }: { steps: Step[] }) {
-  const [active, setActive] = useState(0);
-  const refs = useRef<(HTMLLIElement | null)[]>([]);
-
-  useEffect(() => {
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) setActive(Number((entry.target as HTMLElement).dataset.index));
-        }
-      },
-      { rootMargin: "-45% 0px -45% 0px" },
-    );
-    for (const node of refs.current) if (node) observer.observe(node);
-    return () => observer.disconnect();
-  }, []);
-
-  return (
-    <div className="grid gap-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-20">
-      <div className="sticky top-[calc(50vh-19.5rem)] hidden h-[39rem] lg:block" aria-hidden="true">
-        <div className="relative mx-auto h-full w-fit">
-          {steps.map((step, index) => (
-            <Phone
-              key={step.image}
-              src={step.image}
-              alt=""
-              sizes="18rem"
+        </dl>
+        <div role="group" aria-label="Antes ou depois do acerto" className="mt-10 grid w-fit grid-cols-2 gap-1 rounded-full bg-white/[0.08] p-1">
+          {(
+            [
+              [false, "Antes"],
+              [true, "Depois do acerto"],
+            ] as const
+          ).map(([value, label]) => (
+            <button
+              key={label}
+              type="button"
+              aria-pressed={solved === value}
+              onClick={() => choose(value)}
               className={cn(
-                "landing-step-phone w-[18rem]",
-                index === 0 ? "relative" : "absolute inset-0",
-                index === active ? "opacity-100" : "opacity-0",
+                "h-11 rounded-full px-5 text-[0.9375rem] font-semibold transition-[background-color,color] duration-200",
+                solved === value ? "bg-white text-black" : "text-white/70 hover:text-white",
               )}
-            />
+            >
+              {label}
+            </button>
           ))}
         </div>
+        <p aria-live="polite" className="mt-5 max-w-md text-[1rem] leading-snug text-pretty text-[var(--landing-gray)]">
+          {solved ? (
+            <>
+              <strong className="font-semibold text-white">3 Pix e todo mundo fica quite.</strong> R$ 422,89 mudam de mãos, e só isso.
+            </>
+          ) : (
+            <>
+              <strong className="font-semibold text-white">11 dívidas cruzadas.</strong> É o que 6 despesas criam entre 4 amigos.
+            </>
+          )}
+        </p>
       </div>
 
-      <ol className="grid gap-20 lg:gap-0">
-        {steps.map((step, index) => (
-          <li
-            key={step.title}
-            ref={(node) => {
-              refs.current[index] = node;
-            }}
-            data-index={index}
-            className="grid content-center gap-8 lg:min-h-[78vh]"
-          >
-            <div className={cn("transition-opacity duration-500 lg:opacity-30", index === active && "lg:opacity-100")}>
-              <span className="text-[1.0625rem] font-semibold text-[var(--landing-green-text)]">Passo {index + 1}</span>
-              <h3 className="mt-3 text-[clamp(2rem,4vw,3rem)] leading-[1.05] font-bold tracking-[-0.03em] text-balance text-white">{step.title}</h3>
-              <p className="mt-4 max-w-md text-[1.1875rem] leading-snug text-pretty text-[var(--landing-gray)]">{step.body}</p>
-            </div>
-            <Phone src={step.image} alt={step.alt} sizes="16rem" className="mx-auto w-[16rem] lg:hidden" />
-          </li>
-        ))}
-      </ol>
+      <figure ref={ref} className="landing-panel relative overflow-hidden rounded-[2rem] px-3 py-8 sm:px-10 sm:py-12">
+        <svg viewBox="0 0 640 440" className="relative h-auto w-full" role="img" aria-labelledby="knot-title knot-desc">
+          <title id="knot-title">{solved ? "3 transferências resolvem tudo" : "11 dívidas entre 4 amigos"}</title>
+          <desc id="knot-desc">
+            {solved
+              ? "Clara paga R$ 203,69 para Ana, Diego paga R$ 180,59 e Bruno paga R$ 38,61. Todo mundo fica quite."
+              : "Cada despesa cria dívidas entre quem pagou e quem participou: são 11 dívidas cruzadas entre Ana, Bruno, Clara e Diego."}
+          </desc>
+          <defs>
+            <marker id="knot-head-debt" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+              <path d="M0 0 10 5 0 10z" fill="var(--knot-debt)" />
+            </marker>
+            <marker id="knot-head-pix" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse">
+              <path d="M0 0 10 5 0 10z" fill="var(--knot-pix)" />
+            </marker>
+            {Object.entries(PEOPLE).map(([key, person]) => (
+              <linearGradient key={key} id={`knot-${key}`} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stopColor={person.from} />
+                <stop offset="1" stopColor={person.to} />
+              </linearGradient>
+            ))}
+          </defs>
+
+          <g fill="none" strokeLinecap="round">
+            {DEBTS.map(([from, to, times], index) => (
+              <path
+                key={`${from}-${to}`}
+                className="knot-debt"
+                d={curve(from, to, 34).d}
+                pathLength={1}
+                strokeWidth={times > 1 ? 2.6 : 1.6}
+                markerEnd="url(#knot-head-debt)"
+                style={{ "--d": `${index * 45}ms` } as React.CSSProperties}
+              />
+            ))}
+            {PIX.map(([from], index) => (
+              <path
+                key={from}
+                className="knot-pix"
+                d={curve(from, "ana", from === "clara" ? 0 : 18).d}
+                pathLength={1}
+                strokeWidth={5}
+                markerEnd="url(#knot-head-pix)"
+                style={{ "--d": `${450 + index * 220}ms` } as React.CSSProperties}
+              />
+            ))}
+          </g>
+
+          {PIX.map(([from, amount], index) => {
+            const { mx, my } = curve(from, "ana", from === "clara" ? 0 : 18);
+            return (
+              <g key={amount} className="knot-amount" style={{ "--d": `${900 + index * 220}ms` } as React.CSSProperties} transform={`translate(${mx} ${my})`}>
+                <rect x="-50" y="-17" width="100" height="34" rx="17" fill="#0b0b0c" stroke="var(--knot-pix)" strokeOpacity="0.45" />
+                <text textAnchor="middle" dy="5.5" fill="#f5f5f7" fontSize="15.5" fontWeight="650">
+                  {amount}
+                </text>
+              </g>
+            );
+          })}
+
+          {Object.entries(PEOPLE).map(([key, person]) => (
+            <g key={key} transform={`translate(${person.x} ${person.y})`}>
+              {key === "ana" && <circle r={RADIUS + 9} className="knot-ring" fill="none" stroke="var(--knot-pix)" strokeWidth="2" />}
+              <circle r={RADIUS} fill={`url(#knot-${key})`} />
+              <text textAnchor="middle" dy="6" fill="#fff" fontSize="17" fontWeight="700">
+                {person.initials}
+              </text>
+              <text
+                x={person.label === "left" ? -(RADIUS + 14) : RADIUS + 14}
+                textAnchor={person.label === "left" ? "end" : "start"}
+                dy="6"
+                fill="#f5f5f7"
+                fontSize="18"
+                fontWeight="600"
+              >
+                {person.name}
+              </text>
+            </g>
+          ))}
+        </svg>
+        <figcaption className="relative mt-6 text-center text-[0.8125rem] text-[var(--landing-gray-2)]">
+          Viagem de exemplo: Florianópolis, 4 amigos, R$ 1.468,40.
+        </figcaption>
+      </figure>
     </div>
   );
 }

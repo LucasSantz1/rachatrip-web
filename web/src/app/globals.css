@@ -468,8 +468,7 @@ body:has(.landing) { background: #000; }
 .landing-link:hover { text-decoration: underline; }
 
 .landing-eyebrow { font-size: clamp(1.0625rem, 1.6vw, 1.3125rem); font-weight: 600; letter-spacing: -0.01em; color: var(--landing-green-text); }
-.landing-h1 { font-size: clamp(2.5rem, 10.5vw, 6.5rem); line-height: 0.98; font-weight: 700; letter-spacing: -0.048em; text-wrap: balance; color: #f5f5f7; }
-.landing-h2 { font-size: clamp(2.5rem, 6.6vw, 5.25rem); line-height: 1; font-weight: 700; letter-spacing: -0.042em; text-wrap: balance; color: #f5f5f7; }
+.landing-h2 { font-size: clamp(2.5rem, 5.1vw, 4.5rem); line-height: 1; font-weight: 700; letter-spacing: -0.042em; text-wrap: balance; color: #f5f5f7; }
 .landing-h3 { font-size: clamp(1.5rem, 2.3vw, 1.875rem); line-height: 1.1; font-weight: 700; letter-spacing: -0.026em; text-wrap: balance; color: #f5f5f7; }
 .landing-lead { font-size: clamp(1.1875rem, 2vw, 1.5rem); line-height: 1.38; letter-spacing: -0.012em; text-wrap: pretty; color: var(--landing-gray); }
 
@@ -483,15 +482,71 @@ body:has(.landing) { background: #000; }
     0 60px 110px -30px rgb(0 0 0 / 0.95);
 }
 
-/* Hero: três celulares em leque, com luz verde por trás do central. */
-.landing-stage { -webkit-mask-image: linear-gradient(#000 60%, transparent 97%); mask-image: linear-gradient(#000 60%, transparent 97%); }
-.landing-glow { background: radial-gradient(closest-side, rgb(48 209 88 / 0.32), rgb(48 209 88 / 0.08) 60%, transparent); filter: blur(30px); }
-.landing-phone-center { z-index: 2; animation: landing-rise 1.2s var(--landing-ease) 0.35s both; }
-.landing-phone-side { z-index: 1; filter: brightness(0.72); animation: landing-rise 1.3s var(--landing-ease) 0.6s both; }
-.landing-phone-left { translate: calc(-50% - min(37vw, 12.5rem)) 0; rotate: -8deg; }
-.landing-phone-right { translate: calc(-50% + min(37vw, 12.5rem)) 0; rotate: 8deg; }
+/* Hero: título gigante à esquerda, celulares com cartões à direita. */
+.landing-hero {
+  background:
+    radial-gradient(60rem 40rem at 82% 30%, rgb(48 209 88 / 0.16), transparent 70%),
+    radial-gradient(40rem 30rem at 10% 100%, rgb(48 209 88 / 0.07), transparent 70%),
+    #000;
+}
+.landing-grid {
+  background-image:
+    linear-gradient(rgb(255 255 255 / 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(255 255 255 / 0.045) 1px, transparent 1px);
+  background-size: 4.5rem 4.5rem;
+  -webkit-mask-image: radial-gradient(ellipse 70% 70% at 70% 40%, #000 20%, transparent 75%);
+  mask-image: radial-gradient(ellipse 70% 70% at 70% 40%, #000 20%, transparent 75%);
+}
+.landing-display { font-size: clamp(3.25rem, 7vw, 7.5rem); line-height: 0.92; font-weight: 800; letter-spacing: -0.055em; text-wrap: balance; color: #f5f5f7; }
+.landing-gradient-text {
+  background: linear-gradient(100deg, #b6f5c6 0%, #4be37a 38%, #30d158 60%, #16a34a 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.landing-glow { background: radial-gradient(closest-side, rgb(48 209 88 / 0.34), rgb(48 209 88 / 0.08) 60%, transparent); filter: blur(34px); }
+.landing-device-front { z-index: 2; rotate: -4deg; animation: landing-rise 1.2s var(--landing-ease) 0.3s both; }
+.landing-device-back { z-index: 1; rotate: 7deg; filter: brightness(0.7); animation: landing-rise 1.3s var(--landing-ease) 0.55s both; }
+.landing-float { z-index: 3; animation: landing-pop 0.8s var(--landing-ease) both, landing-bob 7s ease-in-out infinite; }
+.landing-float-b { animation-duration: 0.8s, 8s; }
+.landing-float-c { animation-duration: 0.8s, 6.5s; }
+.landing-chip {
+  border-radius: 1.1rem;
+  background: rgb(30 30 33 / 0.78);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  backdrop-filter: blur(18px) saturate(160%);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1), 0 20px 40px -12px rgb(0 0 0 / 0.7);
+}
+.landing-chip-green { background: var(--landing-green); color: #04140a; box-shadow: 0 18px 40px -10px rgb(48 209 88 / 0.55); }
 .landing-rise { animation: landing-rise 1s var(--landing-ease) both; }
 @keyframes landing-rise { from { opacity: 0; transform: translateY(32px); } }
+@keyframes landing-pop { from { opacity: 0; transform: translateY(18px) scale(0.92); } }
+@keyframes landing-bob { 50% { translate: 0 -10px; } }
+
+/* Faixa verde inclinada com gastos rolando. */
+.landing-ticker { overflow: hidden; }
+.landing-ticker-band {
+  width: 112%;
+  margin-left: -6%;
+  rotate: -2.2deg;
+  overflow: hidden;
+  background: var(--landing-green);
+  color: #04140a;
+  padding-block: 1.1rem;
+  box-shadow: 0 20px 60px -20px rgb(48 209 88 / 0.6);
+}
+.landing-ticker-track {
+  display: flex;
+  width: max-content;
+  font-size: clamp(1.375rem, 2.6vw, 2.25rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+  animation: landing-marquee 48s linear infinite;
+}
+@keyframes landing-marquee { to { transform: translateX(-50%); } }
+
+.landing-mono { font-family: ui-monospace, "SF Mono", SFMono-Regular, Menlo, monospace; }
 
 /* Aparece ao rolar (só com JavaScript; sem ele, tudo fica visível). */
 [data-motion="on"] .landing [data-reveal] { transition: opacity 0.9s var(--landing-ease), transform 0.9s var(--landing-ease); }
@@ -536,20 +591,39 @@ body:has(.landing) { background: #000; }
 @keyframes landing-scan { to { top: 88%; } }
 .landing-budget { background: linear-gradient(90deg, #ffcc4d, #ff9f0a); }
 
+/* Painéis: diagrama, passos (verde) e chamada final. */
+.landing-panel {
+  background:
+    linear-gradient(rgb(255 255 255 / 0.035) 1px, transparent 1px) 0 0 / 2.5rem 2.5rem,
+    linear-gradient(90deg, rgb(255 255 255 / 0.035) 1px, transparent 1px) 0 0 / 2.5rem 2.5rem,
+    #0b0b0d;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08);
+}
+.landing-green-panel { background: linear-gradient(160deg, #5be889 0%, #30d158 42%, #1aa94a 100%); color: #04140a; }
+.landing-green-panel ::selection { background: rgb(0 0 0 / 0.2); }
+.landing-cta-dark { background: #04140a; color: #fff; transition: background-color 150ms ease, transform 150ms ease; }
+.landing-cta-dark:hover { background: #0f2c19; }
+.landing-cta-dark:active { transform: scale(0.97); }
+.landing-step-phone { filter: drop-shadow(0 30px 40px rgb(0 0 0 / 0.35)); }
+/* No celular os passos ficam um embaixo do outro: cada celular mostra só a parte de cima. */
+@media (max-width: 767px) {
+  .landing-step-crop { max-height: 25rem; overflow: hidden; -webkit-mask-image: linear-gradient(#000 70%, transparent); mask-image: linear-gradient(#000 70%, transparent); }
+  li:last-child > .landing-step-crop { max-height: none; margin-bottom: -38%; -webkit-mask-image: none; mask-image: none; }
+}
+.landing-final-panel {
+  background:
+    radial-gradient(50rem 30rem at 85% 100%, rgb(48 209 88 / 0.35), transparent 70%),
+    linear-gradient(150deg, #123d27 0%, #0b1f17 55%, #07120d 100%);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08);
+}
+.landing-final-phone { rotate: 6deg; }
+
 /* Segurança e chamada final */
 .landing-lock {
   background: linear-gradient(160deg, #2fb36f, #127a4b 70%);
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35), 0 24px 70px -12px rgb(48 209 88 / 0.5);
 }
-.landing-final::before {
-  content: "";
-  position: absolute;
-  inset: auto -20% -55% -20%;
-  height: 90%;
-  background: radial-gradient(closest-side, rgb(48 209 88 / 0.22), transparent);
-  pointer-events: none;
-}
-.landing-step-phone { transition: opacity 0.6s ease; }
+
 
 /* O nó de dívidas que vira três Pix. */
 .knot svg { overflow: visible; font-family: inherit; }
@@ -574,6 +648,9 @@ body:has(.landing) { background: #000; }
 .knot[data-state="solved"] .knot-amount { opacity: 1; }
 .knot[data-state="solved"] .knot-ring { opacity: 0.55; transition-delay: 1.5s; }
 .knot[data-state="knot"] :is(.knot-pix, .knot-amount, .knot-ring) { transition-delay: 0ms; }
+.knot-stat-value { transition: color 0.5s ease 0.6s; text-decoration-thickness: 3px; }
+.knot[data-state="solved"] .knot-stat-debts .knot-stat-value { color: #6e6e73; text-decoration-line: line-through; text-decoration-color: var(--knot-debt); }
+.knot[data-state="solved"] .knot-stat-pix .knot-stat-value { color: var(--landing-green); }
 
 @media (prefers-reduced-motion: reduce) {
   .landing *, .landing *::before, .landing *::after { animation: none !important; transition-duration: 0.01ms !important; transition-delay: 0ms !important; }
