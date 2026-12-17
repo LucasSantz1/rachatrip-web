@@ -523,29 +523,6 @@ body:has(.landing) { background: #000; }
 @keyframes landing-pop { from { opacity: 0; transform: translateY(18px) scale(0.92); } }
 @keyframes landing-bob { 50% { translate: 0 -10px; } }
 
-/* Faixa verde inclinada com gastos rolando. */
-.landing-ticker { overflow: hidden; }
-.landing-ticker-band {
-  width: 112%;
-  margin-left: -6%;
-  rotate: -2.2deg;
-  overflow: hidden;
-  background: var(--landing-green);
-  color: #04140a;
-  padding-block: 1.1rem;
-  box-shadow: 0 20px 60px -20px rgb(48 209 88 / 0.6);
-}
-.landing-ticker-track {
-  display: flex;
-  width: max-content;
-  font-size: clamp(1.375rem, 2.6vw, 2.25rem);
-  font-weight: 800;
-  letter-spacing: -0.03em;
-  white-space: nowrap;
-  animation: landing-marquee 48s linear infinite;
-}
-@keyframes landing-marquee { to { transform: translateX(-50%); } }
-
 .landing-mono { font-family: ui-monospace, "SF Mono", SFMono-Regular, Menlo, monospace; }
 
 /* Aparece ao rolar (só com JavaScript; sem ele, tudo fica visível). */

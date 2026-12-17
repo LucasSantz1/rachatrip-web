@@ -63,9 +63,6 @@ const SECURITY = [
   },
 ];
 
-/** Gastos que rolam na faixa verde. */
-const EXPENSES = ["Pousada", "Gasolina", "Jantar na Lagoa", "Passeio de barco", "Mercado", "Pedágio", "Ingressos", "Aluguel do carro", "Churrasco", "Uber da volta"];
-
 const AVATARS = [
   { initials: "AC", from: "#4fe08a", to: "#1aa152" },
   { initials: "BL", from: "#5ab0ff", to: "#0a6cff" },
@@ -80,7 +77,6 @@ export function Landing() {
       <LocalNav />
       <main id="conteudo" tabIndex={-1} className="outline-none">
         <Hero />
-        <Ticker />
         <Knot />
         <HowItWorks />
         <Features />
@@ -218,30 +214,9 @@ function HeroDevices() {
   );
 }
 
-/** Faixa verde inclinada com os gastos de uma viagem rolando. */
-function Ticker() {
-  const items = [...EXPENSES, ...EXPENSES];
-  return (
-    <div className="landing-ticker relative z-10 -my-2 py-6" aria-hidden="true">
-      <div className="landing-ticker-band">
-        <div className="landing-ticker-track">
-          {items.map((item, index) => (
-            <span key={`${item}-${index}`} className="flex items-center gap-7 pr-7">
-              {item}
-              <svg viewBox="0 0 24 24" className="size-5 fill-current opacity-60">
-                <path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5Z" />
-              </svg>
-            </span>
-          ))}
-        </div>
-      </div>
-    </div>
-  );
-}
-
 function Knot() {
   return (
-    <section id="acerto" aria-labelledby="acerto-titulo" className="landing-section px-6 py-28 sm:px-8 sm:py-36">
+    <section id="acerto" aria-labelledby="acerto-titulo" className="landing-section border-t border-white/[0.08] px-6 py-28 sm:px-8 sm:py-36">
       <Reveal className="mx-auto max-w-7xl">
         <DebtKnot>
           <p className="landing-eyebrow">Acerto de contas</p>
